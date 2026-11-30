@@ -29,7 +29,8 @@ async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Ma
  paras.appendChild(para);
  const styleId=nextId(styles);styles.appendChild(element(header,HH,'hh:style',{id:styleId,type:'PARA',name:'PROM '+rows+'줄',engName:'PROM '+rows+' rows',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
  const startStyleId=nextId(styles);styles.appendChild(element(header,HH,'hh:style',{id:startStyleId,type:'PARA',name:'PROM paragraph start',engName:'PROM paragraph start',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
- if(template===2)styles.appendChild(element(header,HH,'hh:style',{id:nextId(styles),type:'PARA',name:'PROM template 2',engName:'PROM template 2',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));      // 템플릿2(문단별 쪽)로 만든 원고 표시
+ if(template===2||template===3)styles.appendChild(element(header,HH,'hh:style',{id:nextId(styles),type:'PARA',name:'PROM template '+template,engName:'PROM template '+template,paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));      // 템플릿2(문단별 쪽)로 만든 원고 표시
+ const dawnStyleId=nextId(styles);if(template===3)styles.appendChild(element(header,HH,'hh:style',{id:dawnStyleId,type:'PARA',name:'PROM dawn start',engName:'PROM dawn start',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
  const border=borders.firstElementChild.cloneNode(true),borderId=nextId(borders);border.setAttribute('id',borderId);
  const fill=element(header,HC,'hc:fillBrush');
  if(backgroundJpeg){const brush=element(header,HC,'hc:imgBrush',{mode:'TOTAL'});brush.appendChild(element(header,HC,'hc:img',{binaryItemIDRef:'promBackground',bright:'0',contrast:'0',effect:'REAL_PIC',alpha:'0'}));fill.appendChild(brush);zip.file('BinData/prom-background.jpg',backgroundJpeg,{base64:true});}
@@ -42,7 +43,7 @@ async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Ma
  for(const pageFill of all(secPr,HP,'pageBorderFill')){pageFill.setAttribute('borderFillIDRef',borderId);const offset=all(pageFill,HP,'offset')[0];for(const side of ['left','right','top','bottom'])offset.setAttribute(side,'0');}
  section.documentElement.replaceChildren();let id=0;
  pages.forEach((page,pi)=>{for(let li=0;li<rows;li++){
-  const p=element(section,HP,'hp:p',{id:id++,paraPrIDRef:paraId,styleIDRef:page[li]?.[0]?.paragraphStart?startStyleId:styleId,pageBreak:pi>0&&li===0?'1':'0',columnBreak:'0',merged:'0'});
+  const p=element(section,HP,'hp:p',{id:id++,paraPrIDRef:paraId,styleIDRef:template===3&&page[li]?.[0]?.dawnStart?dawnStyleId:page[li]?.[0]?.paragraphStart?startStyleId:styleId,pageBreak:pi>0&&li===0?'1':'0',columnBreak:'0',merged:'0'});
   if(pi===0&&li===0){const r=element(section,HP,'hp:run',{charPrIDRef:ids.k});r.append(secPr,colPr);p.appendChild(r);}
   const runs=(page[li]||[]).filter(r=>r&&r.t);
   for(const r of runs.length?runs:[{t:'',c:'k'}]){
@@ -63,6 +64,7 @@ async function read(zip,headerText){
  if(!marker)return null;
  const count=+marker[1];if(count<4||count>60)return null;
  const startStyle=styles.find(s=>s.getAttribute('name')==='PROM paragraph start')?.getAttribute('id');
+ const dawnStyle=styles.find(s=>s.getAttribute('name')==='PROM dawn start')?.getAttribute('id');
  const kinds={},shapes=Object.fromEntries(all(header,HH,'charPr').map(e=>[e.getAttribute('id'),e]));
  for(const style of styles){const m=/^PROM:([kbrn]|#[0-9a-fA-F]{6})$/.exec(style.getAttribute('name')||'');if(m)kinds[style.getAttribute('charPrIDRef')]=m[1];}
  const body=Object.keys(kinds).find(id=>kinds[id]==='k'),dark=shapes[body]?.getAttribute('textColor').toUpperCase()==='#FFFFFF';
@@ -76,8 +78,8 @@ async function read(zip,headerText){
   for(const p of section.documentElement.children){
   if(p.localName!=='p')continue;
   if(p.getAttribute('pageBreak')==='1'&&page.length){pages.push(page);page=[];}
-  let row=[],paragraphStart=p.getAttribute('styleIDRef')===startStyle;
-  const push=()=>{if(paragraphStart&&row.length){row[0].paragraphStart=true;paragraphStart=false;}page.push(row);row=[];};
+  let row=[],dawnStart=!!dawnStyle&&p.getAttribute('styleIDRef')===dawnStyle,paragraphStart=p.getAttribute('styleIDRef')===startStyle||dawnStart;
+  const push=()=>{if(dawnStart&&row.length){row[0].dawnStart=true;dawnStart=false;}if(paragraphStart&&row.length){row[0].paragraphStart=true;paragraphStart=false;}page.push(row);row=[];};
   for(const run of p.children){if(run.localName!=='run')continue;const id=run.getAttribute('charPrIDRef'),hex=shapes[id]?.getAttribute('textColor').toUpperCase(),c=kinds[id]||(['#000000','#FFFFFF'].includes(hex)?'k':hex==='#FF0000'?'r':'b');
    for(const t of Array.from(run.children).filter(e=>e.localName==='t'))text(t).split('\n').forEach((part,i)=>{if(i)push();if(part)row.push(c[0]==='#'?{t:part,c:'k',hex:c.toLowerCase()}:{t:part,c});});
   }
@@ -102,7 +104,8 @@ async function read(zip,headerText){
   return out.length?out:[pg.slice(0,count)];
  };
  const fitted=pages.flatMap(fit);
- return {pages:fitted,bg,lines:count,dark,template:styles.some(s=>s.getAttribute('name')==='PROM template 2')?2:1};
+ return {pages:fitted,bg,lines:count,dark,template:styles.some(s=>s.getAttribute('name')==='PROM template 3')?3:styles.some(s=>s.getAttribute('name')==='PROM template 2')?2:1};
 }
 return {create,read};
 })();
+

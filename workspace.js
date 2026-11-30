@@ -452,7 +452,7 @@
     if(!cached)return; const data=cached;
     try {
       const parsed=parseSaved(JSON.stringify(data)); restoring=true;
-      if(parsed.mobile)MFS=+parsed.mobile||17; setMode(!!parsed.mobile); LINES=parsed.lines; pageTemplate=parsed.template===2?2:1; baseName=data.name||'최근 원고';
+      if(parsed.mobile)MFS=+parsed.mobile||17; setMode(!!parsed.mobile); LINES=parsed.lines; pageTemplate=[2,3].includes(parsed.template)?parsed.template:1; baseName=data.name||'최근 원고';
       openPrompter(parsed.pages,data.bg); applyMetadata(data.meta); lastSrc={pages:P.map(p=>p.slice()),bg:data.bg};
       page=Math.max(0,Math.min(P.length-1,data.page||0)); cursor=pStart[page]||0;
       dirty=false; restoring=false; render(); toast('저장한 쪽을 열었습니다. 마이크를 켜면 이 쪽의 맨 위부터 따라갑니다.',5000);
@@ -540,3 +540,4 @@
   if(P.length){background=null;window.PromUI.render();}
   setInterval(()=>{syncPresentationMode();if(channel)channel.postMessage({type:'heartbeat'});if(audience && !audience.closed)audience.postMessage({type:'heartbeat'},location.origin);},3000);
 })();
+
