@@ -402,6 +402,36 @@ function hwpxText(t){
   }
   return s;
 }
+// 쪽 크기가 우리 PPT(프롬프터 쪽, 가로:세로 16:9)인 한글 원고는 한글에서 나눈 쪽과 줄을 그대로 프롬프터 쪽·줄로 쓴다
+// 크기는 1/7200 인치 단위이고 가로·세로 방향은 따지지 않는다 (210×118mm = 59528×33449 와 같은 16:9 쪽)
+function isSlideSizedPage(w,h){const a=Math.max(w,h),b=Math.min(w,h);if(!(a>0&&b>0))return false;const r=a/b;return r>=1.72&&r<=1.84&&a>=30000&&a<=120000}
+// paras: [{runs:[{t,hex}], pb, cuts:[{off,newPage}], firstNew}] → 쪽(줄(글 조각)) 목록. cuts 는 문단 안에서 한글이 줄을 나눈 글자 위치
+function layoutPages(paras,maxRows=16){
+  const pages=[]; let page=[];
+  const turn=()=>{if(page.length){pages.push(page);page=[]}};
+  const rowOf=units=>{
+    let a=0,z=units.length;while(a<z&&units[a][0]===' ')a++;while(z>a&&units[z-1][0]===' ')z--;
+    const row=[];
+    for(let i=a;i<z;i++){const ch=cleanText(units[i][0],true);if(!ch)continue;const c=classify(units[i][1],false,ch),l=row[row.length-1];if(l&&l.c===c)l.t+=ch;else row.push({t:ch,c})}
+    return row;
+  };
+  for(const pa of paras){
+    if(pa.pb||pa.firstNew)turn();
+    const units=[];for(const r of pa.runs)for(let i=0;i<r.t.length;i++)units.push([r.t[i],r.hex]);
+    const cut=new Map();for(const c of pa.cuts||[])if(c.off>0&&c.off<units.length)cut.set(c.off,!!cut.get(c.off)||!!c.newPage);
+    let row=[];const push=()=>{page.push(rowOf(row));row=[]};
+    for(let i=0;i<units.length;i++){
+      if(cut.has(i)){if(row.length)push();if(cut.get(i))turn()}
+      if(units[i][0]==='\n'){push();continue}
+      row.push(units[i]);
+    }
+    push();      // 마지막 줄. 문단이 비어 있으면 빈 줄 하나
+  }
+  turn();
+  while(pages.length>1&&!pages[pages.length-1].some(l=>l.length))pages.pop();      // 끝의 빈 쪽은 뺀다
+  const out=[];for(const pg of pages)for(let i=0;i<pg.length;i+=maxRows)out.push(pg.slice(i,i+maxRows));      // 너무 긴 쪽은 잘리지 않게 나눈다
+  return out;
+}
 async function parseHwpx(buf){
   const zip=await JSZip.loadAsync(buf);
   const hf=zip.file('Contents/header.xml');
@@ -416,9 +446,10 @@ async function parseHwpx(buf){
   for(const m of header.matchAll(/<hh:paraPr\b[^>]*\bid="(\d+)"[\s\S]*?<\/hh:paraPr>/g)){const h=m[0].match(/<hh:heading\b[^>]*\btype="BULLET"[^>]*\bidRef="(\d+)"/);if(h&&bulletChar[h[1]]?.trim())paraBullet[m[1]]=bulletChar[h[1]];}
   const secs=Object.keys(zip.files).filter(n=>/^Contents\/section\d+\.xml$/.test(n))
     .sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
-  const paras=[]; let pageNo=1, prevV=-1;
+  const paras=[]; let pageNo=1, prevV=-1, pageSize=null;
   for(const name of secs){
     const doc=new DOMParser().parseFromString(await zip.file(name).async('string'),'application/xml');
+    if(!pageSize){const pp=doc.getElementsByTagNameNS('*','pagePr')[0];if(pp)pageSize=[+pp.getAttribute('width'),+pp.getAttribute('height')]}
     for(const p of doc.documentElement.children){
       if(p.localName!=='p')continue;
       const runs=[];
@@ -428,24 +459,30 @@ async function parseHwpx(buf){
         if(t)runs.push({t,hex:colors[run.getAttribute('charPrIDRef')]});
       }
       // 줄 배치(lineseg)의 세로 위치가 되감기면 원고의 다음 쪽이 시작된 것
-      const total=runs.reduce((a,r)=>a+r.t.length,0), marks=[];
+      const total=runs.reduce((a,r)=>a+r.t.length,0), marks=[], cuts=[]; let firstNew=false, segIndex=0;
       for(const arr of p.children){
         if(arr.localName!=='linesegarray')continue;
         for(const ls of arr.children){
           const v=+ls.getAttribute('vertpos'), tp=+ls.getAttribute('textpos')||0;
           if(Number.isNaN(v))continue;
-          if(v<prevV){pageNo++;marks.push({off:Math.min(tp,total),page:pageNo})}
+          const rewind=v<prevV;
+          if(rewind){pageNo++;marks.push({off:Math.min(tp,total),page:pageNo})}
+          if(segIndex++===0)firstNew=rewind;else cuts.push({off:Math.min(tp,total),newPage:rewind});
           prevV=v;
         }
       }
       const bl=paraBullet[p.getAttribute('paraPrIDRef')];
-      if(bl&&runs.length){runs.unshift({t:bl+' ',hex:runs[0].hex});for(const mk of marks)mk.off+=bl.length+1;}
-      paras.push({runs,pb:p.getAttribute('pageBreak')==='1',marks});
+      if(bl&&runs.length){runs.unshift({t:bl+' ',hex:runs[0].hex});for(const mk of marks)mk.off+=bl.length+1;for(const ct of cuts)ct.off+=bl.length+1;}
+      paras.push({runs,pb:p.getAttribute('pageBreak')==='1',marks,cuts,firstNew});
     }
   }
   let bg=null;
   const img=Object.keys(zip.files).find(n=>/^BinData\/.+\.(png|jpe?g|bmp|gif)$/i.test(n));
   if(img){const b=await zip.file(img).async('blob');bg=URL.createObjectURL(b)}
+  if(pageSize&&isSlideSizedPage(pageSize[0],pageSize[1])){      // 쪽 크기가 우리 PPT 크기면 한글의 쪽·줄을 그대로 쓴다
+    const pages=layoutPages(paras);
+    if(pages.length)return {pages,bg,lines:Math.min(16,Math.max(5,...pages.map(pg=>pg.length))),asis:true};
+  }
   return {pages:paginate(paras),bg};
 }
 /* hwp(한글 2002 이후 HWP 5.0 바이너리): OLE 묶음 안의 압축된 레코드를 직접 읽는다 */
@@ -502,11 +539,12 @@ async function parseHwp(buf){
       colors.push([c&255,(c>>8)&255,(c>>16)&255].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase());
     }
   }
-  const paras=[];
+  const paras=[]; let pageSize=null;
   for(let s=0;;s++){
     const sec=await read('BodyText/Section'+s); if(!sec)break;
     let cur=null;
     for(const r of hwpRecords(sec)){
+      if(r.tag===73&&!pageSize&&r.data.length>=8){const dv=new DataView(r.data.buffer,r.data.byteOffset,r.data.byteLength);pageSize=[dv.getUint32(0,true),dv.getUint32(4,true)]}      // 쪽 정의: 용지 가로·세로
       if(r.tag===66){ // 문단 머리: 11바이트 위치가 나누기 종류(1=구역, 4=쪽)
         if(r.lvl===0){cur={lvl:0,text:null,cs:[],ls:[],psid:r.data.length>=10?new DataView(r.data.buffer,r.data.byteOffset).getUint16(8,true):-1,pb:r.data.length>11&&(r.data[11]&5)!==0};paras.push(cur)} else cur=null;
       }else if(cur&&r.lvl===cur.lvl+1){
@@ -530,17 +568,18 @@ async function parseHwp(buf){
   }
   let pageNo=1, prevV=-1;
   for(const pa of paras){
-    pa.marks=[];
-    for(const [tp,v] of pa.ls){ if(v<prevV){pageNo++;pa.marks.push({pos:tp,page:pageNo})} prevV=v }
+    pa.marks=[]; pa.cuts=[]; pa.firstNew=false;
+    pa.ls.forEach(([tp,v],idx)=>{ const rewind=v<prevV; if(rewind){pageNo++;pa.marks.push({pos:tp,page:pageNo})} if(idx===0)pa.firstNew=rewind; else pa.cuts.push({pos:tp,newPage:rewind}); prevV=v });
   }
   const out=paras.map(pa=>{
-    const runs=[], marks=pa.marks; let mi=0, outLen=0;
+    const runs=[], marks=pa.marks, cuts=pa.cuts; let mi=0, ci=0, outLen=0;
     if(pa.bullet&&pa.text){const t=pa.bullet+' ';runs.push({t,hex:colors[pa.cs.length?pa.cs[0][1]:0]||'000000'});outLen+=t.length;}   // 글머리표를 문단 맨 앞 글자로 넣는다
     if(pa.text){
       const dv=new DataView(pa.text.buffer,pa.text.byteOffset,pa.text.byteLength), n=pa.text.length>>1;
       const colorAt=pos=>{let id=pa.cs.length?pa.cs[0][1]:0;for(const [st,cid] of pa.cs)if(st<=pos)id=cid;return colors[id]||'000000'};
       for(let k=0;k<n;){
         while(mi<marks.length&&marks[mi].pos<=k){marks[mi].off=outLen;mi++}
+        while(ci<cuts.length&&cuts[ci].pos<=k){cuts[ci].off=outLen;ci++}
         const ch=dv.getUint16(k*2,true);
         let t=null;
         if(ch<32){ if(ch===10)t='\n'; else if(ch===9)t=' '; k+=HWP_EXT.has(ch)?8:1; }
@@ -553,8 +592,13 @@ async function parseHwp(buf){
       }
     }
     while(mi<marks.length){marks[mi].off=outLen;mi++}
-    return {runs,pb:pa.pb,marks,num:pa.num};
+    while(ci<cuts.length){cuts[ci].off=outLen;ci++}
+    return {runs,pb:pa.pb,marks,num:pa.num,cuts,firstNew:pa.firstNew};
   });
+  if(pageSize&&isSlideSizedPage(pageSize[0],pageSize[1])){      // 쪽 크기가 우리 PPT 크기면 한글의 쪽·줄을 그대로 쓴다
+    const pages=layoutPages(out.map(pa=>pa.num&&pa.runs.length?{...pa,runs:[{t:pa.num+' ',hex:pa.runs[0].hex},...pa.runs],cuts:pa.cuts.map(ct=>({...ct,off:ct.off+pa.num.length+1}))}:pa));
+    if(pages.length)return {pages,bg:null,lines:Math.min(16,Math.max(5,...pages.map(pg=>pg.length))),asis:true};
+  }
   return {pages:paginate(out),bg:null};
 }
 
@@ -2861,10 +2905,11 @@ function startPendingFile(){
     window.PromPptxOriginal?.clear();
     setMode(false);LINES=r.lines;
     if(r.preserve==='hwpx'){$('theme').value=r.bg?'cloud':r.dark?'dark':'white';applyTheme();}
-    pageTemplate=r.template===2?2:1;
-    openPrompter(r.preserve==='html'||pageTemplate===2?r.pages:refillPages(dropLegacyMarks(r.pages),LINES),r.bg);
+    pageTemplate=r.asis?chosenTemplate():r.template===2?2:1;
+    openPrompter(r.preserve==='html'||r.asis||pageTemplate===2?r.pages:refillPages(dropLegacyMarks(r.pages),LINES),r.bg);
     lastSrc={pages:P.map(p=>p.slice()),bg:r.bg};dirty=false;
-    if(r.preserve==='hwpx')toast('HWPX 파일을 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',5000);
+    if(r.asis)toast('한글 파일의 쪽 크기가 우리 PPT 크기라 쪽과 줄을 그대로 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',6000);
+    else if(r.preserve==='hwpx')toast('HWPX 파일을 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',5000);
   }else startWith(r.pages,r.bg,r.original);
   $('loadmsg').textContent='';
 }
