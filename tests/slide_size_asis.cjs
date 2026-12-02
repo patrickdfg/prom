@@ -24,6 +24,10 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(same.asis,true,'PPT 크기는 그대로 열기');
   assert.equal(JSON.stringify(same.rows),JSON.stringify([['첫째 줄','','셋째 줄','넷째 줄','다섯째 줄'],['둘째 쪽 첫 줄','둘째 쪽 둘째 줄','>>','',''],['셋째 쪽','','','','']]),'쪽 구성이 그대로');
   assert.equal(same.lines,5);
+  // 이 프로그램이 내보낸 HWPX(PROM 표식 있음)를 한글에서 고쳐 올려도 다시 채우지 않고 쪽·줄·빈 줄·>> 를 그대로 연다
+  const mine=await page.evaluate(async()=>{const k=t=>[{t,c:'k'}];const pages=[[k('앞쪽 첫 줄'),[],k('앞쪽 셋째 줄'),k('>>'),[]],[k('뒤쪽 한 줄'),[],[],[],[]]];const blob=await PromHwpx.create(pages,{count:5});return Array.from(new Uint8Array(await blob.arrayBuffer()))});
+  const kept=await open(mine);
+  assert.equal(JSON.stringify(kept.rows),JSON.stringify([['앞쪽 첫 줄','','앞쪽 셋째 줄','>>',''],['뒤쪽 한 줄','','','','']]),'PROM 표식 HWPX 도 쪽·줄 그대로');
   // 가로·세로가 바뀐 같은 16:9 쪽도 PPT 크기로 본다
   assert.equal((await open(await make({size:[33449,59528]}))).asis,true,'방향이 달라도 16:9');
   // 2) A4 같은 다른 크기는 지금처럼 프롬프터 규칙으로 만든다
@@ -35,6 +39,6 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(cut.asis,true);
   assert.equal(cut.rows[0][0],'가나다');assert.equal(cut.rows[0][1],'라마바','줄 배치 자리에서 줄을 나눈다');
   assert.equal(cut.rows[1][0],'셋째 줄','세로 위치가 되감기면 새 쪽');
-  assert.deepEqual(errors,[]);console.log('PASS slide-size (16:9) HWPX opens as-is with pages, rows, blank rows and >>; other sizes keep the normal pagination; layout line cuts and page rewinds are followed');
+  assert.deepEqual(errors,[]);console.log('PASS slide-size (16:9) HWPX opens as-is with pages, rows, blank rows and >>; other sizes keep the normal pagination; exported HWPX also keeps pages and rows; layout line cuts and page rewinds are followed');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

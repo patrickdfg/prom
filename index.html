@@ -437,7 +437,7 @@ async function parseHwpx(buf){
   const hf=zip.file('Contents/header.xml');
   if(!hf)throw new Error('한글 hwpx 파일이 아닙니다.');
   const header=await hf.async('string');
-  const saved=await PromHwpx.read(zip,header);if(saved)return saved;
+  const saved=await PromHwpx.read(zip,header);if(saved)return {...saved,keepPages:true};      // 이 프로그램이 내보낸 파일은 고쳐 올려도 쪽·줄을 그대로 연다
   const colors={};
   for(const m of header.matchAll(/<hh:charPr\b[^>]*\bid="(\d+)"[^>]*\btextColor="#([0-9A-Fa-f]{6})"/g)) colors[m[1]]=m[2];
   // 글머리표(○ ◎)는 글자가 아니라 문단 모양(paraPr의 heading type=BULLET)에 있으므로 문단 앞에 붙인다
@@ -2906,9 +2906,10 @@ function startPendingFile(){
     setMode(false);LINES=r.lines;
     if(r.preserve==='hwpx'){$('theme').value=r.bg?'cloud':r.dark?'dark':'white';applyTheme();}
     pageTemplate=r.asis?chosenTemplate():r.template===2?2:1;
-    openPrompter(r.preserve==='html'||r.asis||pageTemplate===2?r.pages:refillPages(dropLegacyMarks(r.pages),LINES),r.bg);
+    openPrompter(r.preserve==='html'||r.asis||r.keepPages||pageTemplate===2?r.pages:refillPages(dropLegacyMarks(r.pages),LINES),r.bg);
     lastSrc={pages:P.map(p=>p.slice()),bg:r.bg};dirty=false;
     if(r.asis)toast('한글 파일의 쪽 크기가 우리 PPT 크기라 쪽과 줄을 그대로 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',6000);
+    else if(r.keepPages)toast('이 프로그램이 내보낸 HWPX라 쪽과 줄을 그대로 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',6000);
     else if(r.preserve==='hwpx')toast('HWPX 파일을 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',5000);
   }else startWith(r.pages,r.bg,r.original);
   $('loadmsg').textContent='';
