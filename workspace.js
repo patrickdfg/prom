@@ -137,7 +137,27 @@
   }
   function pnLabel(i){let el=pageNumLayer.children[i];if(!el){el=document.createElement('div');el.className='pn';pageNumLayer.append(el);}return el;}
   function pnShow(list){const n=Math.max(list.length,pageNumLayer.children.length);for(let i=0;i<n;i++){const el=pnLabel(i);if(list[i]){el.hidden=false;if(el.textContent!==String(list[i][0]))el.textContent=String(list[i][0]);el.style.top=Math.round(list[i][1])+'px';}else el.hidden=true;}}
-  function updatePageNums(){
+  // 쪽 번호가 본문 글자와 겹치지 않도록, 쪽 번호가 차지하는 폭만큼 본문 왼쪽에 여백을 둔다.
+  // 쪽 번호를 끄거나 보이지 않는 화면(여러 장 보기 등)에서는 여백을 0으로 되돌린다.
+  const PN_GAP=10;
+  function scrollColumnLeft(){                       // 스크롤 보기에서 본문 줄이 놓이는 왼쪽 위치(여백 없을 때)
+    const w=scrollHost.clientWidth||innerWidth;
+    const m=window.PromSlideLayout?.measure?window.PromSlideLayout.measure(w,scrollHost.clientHeight||innerHeight,Math.max(1,LINES)):null;
+    return scrollHost.getBoundingClientRect().left+(w-(m?m.width:w*.9524))/2;
+  }
+  function syncPageNumGutter(){
+    const nums=pageNumLayer.hidden?[]:[...pageNumLayer.children].filter(el=>!el.hidden&&el.textContent);
+    let right=0;for(const el of nums)right=Math.max(right,el.getBoundingClientRect().right);
+    // 스크롤 보기의 본문 폭은 PromScrollView가 이 값을 받아 줄인다.
+    window.PromPageNumberRight=right;
+    const base=localScroll&&scrollHost.querySelector('.scroll-flow')?scrollColumnLeft():$('lines').getBoundingClientRect().left;
+    const gutter=nums.length?Math.max(0,Math.ceil(right+PN_GAP-base)):0;
+    if(gutter!==pageNumGutter){pageNumGutter=gutter;$('page').style.setProperty('--prom-pn-gutter',gutter+'px');}
+    return gutter;
+  }
+  let pageNumGutter=0;
+  function updatePageNums(){updatePageNumPositions();syncPageNumGutter();}
+  function updatePageNumPositions(){
     const v=$('view');
     if(!showPageNum||!P.length||v.style.display!=='block'||v.classList.contains('overview-mode')){pageNumLayer.hidden=true;return;}
     const fontSize=pageNumberFontSize();

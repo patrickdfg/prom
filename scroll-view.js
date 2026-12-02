@@ -57,7 +57,12 @@ window.PromScrollView=class {
     }
     const height=this.host.clientHeight||innerHeight;
     const scale=PromScrollView.getScale()/100,anchor=Number.isFinite(data.readingAnchor)?Math.max(0,Math.min(.5,data.readingAnchor)):PromScrollView.getAnchor();
-    const layout=`${this.host.clientWidth}:${height}:${scale}:${anchor}:${PromScrollView.getSpacing()}`;
+    // 쪽 번호가 보이면 번호가 차지하는 폭만큼 본문 폭을 줄여 글자가 번호와 겹치지 않게 한다(가운데 유지).
+    const hostWidth=this.host.clientWidth||innerWidth;
+    const naturalWidth=PromSlideLayout.measure(hostWidth,height,Math.max(1,data.lines)).width;
+    const columnLeft=this.host.getBoundingClientRect().left+(hostWidth-naturalWidth)/2;
+    const numGutter=Math.max(0,Math.ceil((Number(globalThis.PromPageNumberRight)||0)+10-columnLeft));
+    const layout=`${this.host.clientWidth}:${height}:${scale}:${anchor}:${PromScrollView.getSpacing()}:${numGutter}`;
     const relayout=layout!==this.layout;
     if(relayout){
       this.layout=layout;this.position='';
@@ -69,7 +74,7 @@ window.PromScrollView=class {
       this.host.firstElementChild.style.paddingTop=(height*anchor)+'px';
       this.host.firstElementChild.style.paddingBottom=(height*(1-anchor))+'px';
       const flow=this.host.querySelector('.scroll-flow');
-      flow.style.width=metrics.width+'px';flow.style.margin='0 auto';
+      flow.style.width=Math.max(metrics.width*.5,metrics.width-2*numGutter)+'px';flow.style.margin='0 auto';
       flow.style.fontSize=(metrics.font*scale)+'px';
       for(const row of this.rows)row.el.style.height=this.pitch+'px';
       for(const gap of this.gaps)gap.style.height=this.pitch+'px';

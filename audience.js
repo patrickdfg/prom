@@ -17,6 +17,16 @@
     }
     if(Number.isFinite(size)&&size>0)num.style.fontSize=Math.round(size*1.45)+'px';
   }
+  // 쪽 번호가 차지하는 폭만큼 본문 왼쪽에 여백을 두어 글자와 겹치지 않게 한다.
+  function syncPageNumberGutter(){
+    const num=document.getElementById('manuscriptPageNumber');
+    const visible=!!current&&!num.hidden&&!current.originalKey;
+    const right=visible?num.getBoundingClientRect().right:0;
+    window.PromPageNumberRight=right;                         // 스크롤 보기(PromScrollView)가 본문 폭을 줄이는 데 쓴다
+    const pageMode=visible&&!current.extra?.continuous;
+    const gutter=pageMode?Math.max(0,Math.ceil(right+10-display.getBoundingClientRect().left)):0;
+    display.style.setProperty('--prom-pn-gutter',gutter+'px');
+  }
   function fit(){
     if(!current)return;
     if(current.originalKey){
@@ -26,18 +36,19 @@
       display.style.width=width+'px';display.style.height=height+'px';
       display.style.transform='scale('+(manualScale/100)+')';
       display.style.position='relative';display.style.overflow='hidden';
-      syncPageNumberFont();
+      syncPageNumberFont();syncPageNumberGutter();
       return;
     }
     display.style.transform='';display.style.position='';display.style.overflow='';
-    if(current.extra?.continuous){scrollRenderer.position='';scrollRenderer.layout='';scrollRenderer.update(current);syncPageNumberFont();return;}
+    if(current.extra?.continuous){syncPageNumberFont();syncPageNumberGutter();scrollRenderer.position='';scrollRenderer.layout='';scrollRenderer.update(current);return;}
     const rows=Math.max(1,current.lines,current.pages.length);
     const metrics=PromSlideLayout.measure(innerWidth,innerHeight,rows);
     display.style.width=metrics.width+'px';display.style.height=metrics.height+'px';
     display.style.fontSize=(metrics.font*manualScale/100)+'px';
     display.style.setProperty('--manual-line-height',String(1.2*manualSpacing/100));
+    // 쪽 번호 자리를 먼저 비운 뒤 줄 폭을 맞춘다.
+    syncPageNumberFont();syncPageNumberGutter();
     display.querySelectorAll('.ln>span').forEach(s=>{s.style.transform='';const w=s.scrollWidth,max=s.parentElement.clientWidth;if(w>max)s.style.transform=`scale(${max/w})`;});
-    syncPageNumberFont();
   }
   const zoomTools=document.getElementById('scrollTextTools'),toolsToggle=document.getElementById('displayToolsToggle');
   let hideToolsTimer=null;
@@ -94,6 +105,8 @@
     const shownPage=d.pageNumber;
     pageNumber.hidden=!Number.isInteger(shownPage)||shownPage<1||shownPage>999;
     pageNumber.textContent=pageNumber.hidden?'':String(shownPage);
+    // 본문을 그리기 전에 쪽 번호 자리를 먼저 비워 둔다(스크롤 보기는 이 값으로 본문 폭을 줄인다).
+    syncPageNumberGutter();
     zoomLabels();
     document.getElementById('paper').style.transform=`scale(${extra.mirrorX?-1:1},${extra.mirrorY?-1:1})`;
     const notice=document.getElementById('stageNotice');notice.textContent=typeof extra.message==='string'?extra.message.slice(0,140):'';notice.hidden=!notice.textContent;
