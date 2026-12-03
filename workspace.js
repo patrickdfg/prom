@@ -152,7 +152,18 @@
     window.PromPageNumberRight=right;
     const base=localScroll&&scrollHost.querySelector('.scroll-flow')?scrollColumnLeft():$('lines').getBoundingClientRect().left;
     const gutter=nums.length?Math.max(0,Math.ceil(right+PN_GAP-base)):0;
-    if(gutter!==pageNumGutter){pageNumGutter=gutter;$('page').style.setProperty('--prom-pn-gutter',gutter+'px');}
+    if(gutter!==pageNumGutter){
+      pageNumGutter=gutter;$('page').style.setProperty('--prom-pn-gutter',gutter+'px');
+      if(localScroll)updateLocalScroll();
+      else if(!editing&&!window.PromPptxOriginal?.isActive()){
+        // render() measured these rows before the number reserved its space.
+        // Refit only their displayed width, without rebuilding manuscript rows.
+        $('lines').querySelectorAll('.ln>span').forEach(span=>{
+          span.style.transform='';const width=span.scrollWidth,max=span.parentElement.clientWidth;
+          if(width>max&&max>0)span.style.transform='scale('+(max/width)+')';
+        });
+      }
+    }
     return gutter;
   }
   let pageNumGutter=0;

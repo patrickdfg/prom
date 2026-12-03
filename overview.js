@@ -88,9 +88,16 @@
   $('note').addEventListener('click',()=>{if(enabled)setMode(false);},true);
   const ui=window.PromUI;
   const oldRender=ui.render;ui.render=function(...args){oldRender.apply(this,args);update();};
+  const oldOpened=ui.opened;ui.opened=function(...args){
+    oldOpened?.apply(this,args);
+    // Every manuscript starts with an overview, including restored and original PPT files.
+    // Use the button so the local scroll view also leaves its previous mode.
+    if(P.length)$('viewMultiple').click();
+  };
   const oldEdit=ui.beforeBodyEdit;ui.beforeBodyEdit=function(...args){if(enabled)setMode(false);return oldEdit.apply(this,args);};
   const oldHold=ui.holdControls;ui.holdControls=function(){return (enabled&&!view.classList.contains('solo-presentation'))||oldHold.call(this);};
   if(window.ResizeObserver){const observer=new ResizeObserver(bounds);observer.observe($('bar'));observer.observe($('statusbar'));}
   addEventListener('resize',bounds);
   size();
+  if(P.length&&view.style.display==='block')$('viewMultiple').click();
 })();

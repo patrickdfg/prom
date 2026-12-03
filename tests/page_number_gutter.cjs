@@ -16,13 +16,14 @@ const measure=(root)=>`(()=>{const R=el=>{const b=el.getBoundingClientRect();ret
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/,r=>r.abort());
   await page.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
-  await page.evaluate(pages=>{setMode(false);LINES=5;openPrompter(pages);},manuscript());
+  await page.evaluate(pages=>{setMode(false);LINES=5;openPrompter(pages);document.getElementById('viewSingle').click();},manuscript());
   await page.waitForTimeout(300);
 
   // 1) 조작창 쪽 보기: 쪽 번호가 보이면 본문 왼쪽이 번호 오른쪽보다 뒤에서 시작한다
+  const originalPages=await page.evaluate(()=>JSON.stringify(P));
   const pad=await page.evaluate(()=>parseFloat(getComputedStyle(document.getElementById('lines')).paddingLeft));
   let m=await page.evaluate(measure('#page'));
-  assert.equal(m.nums.length,1,'쪽 번호 하나');assert.equal(m.nums[0].text,"11");
+  assert.equal(m.nums.length,1,'쪽 번호 하나');assert.equal(m.nums[0].text,"11");assert.equal(Math.round(m.nums[0].l),8,'쪽 번호는 왼쪽에서 8px');
   assert(m.overlaps.length===0,'쪽 보기에서 겹침 없음: '+JSON.stringify(m.overlaps));
   assert(m.rows.every(r=>r.tl>=m.nums[0].r+8),'쪽 보기 본문이 번호 오른쪽 뒤에서 시작: '+m.rows.map(r=>Math.round(r.tl)).join(','));
   assert(pad>0,'쪽 번호 자리만큼 왼쪽 여백이 있다');
@@ -72,7 +73,7 @@ const measure=(root)=>`(()=>{const R=el=>{const b=el.getBoundingClientRect();ret
     const n={text:num.textContent,...R(num)};const overlaps=[];
     for(const r of rows){const ix=Math.min(n.r,r.tr)-Math.max(n.l,r.tl),iy=Math.min(n.b,r.tb)-Math.max(n.t,r.tt);if(ix>1&&iy>1)overlaps.push(r.text+'/'+Math.round(ix));}
     return{num:n,rows,overlaps,pad:parseFloat(getComputedStyle(d).paddingLeft),right:R(d).r};});
-  assert.equal(a.num.text,'11','송출창 쪽 번호');assert(a.pad>0,'송출창도 번호 자리만큼 여백');
+  assert.equal(a.num.text,'11','송출창 쪽 번호');assert.equal(Math.round(a.num.l),8,'송출창도 왼쪽 8px');assert(a.pad>0,'송출창도 번호 자리만큼 여백');
   assert(a.overlaps.length===0,'송출창 겹침 없음: '+JSON.stringify(a.overlaps));
   assert(a.rows.every(r=>r.tl>=a.num.r+8),'송출창 본문이 번호 오른쪽 뒤에서 시작');
   assert(a.rows.every(r=>r.tr<=a.right+2),'여백을 준 뒤에도 본문이 화면 오른쪽을 넘지 않는다 '+a.rows.map(r=>Math.round(r.tr)+'/'+Math.round(a.right)).join(','));
@@ -85,6 +86,13 @@ const measure=(root)=>`(()=>{const R=el=>{const b=el.getBoundingClientRect();ret
   const wide=await page.evaluate(()=>{const L=document.getElementById('lines'),n=[...document.querySelectorAll('#pageNumLayer .pn')].filter(e=>!e.hidden)[0];return{pad:parseFloat(getComputedStyle(L).paddingLeft),numRight:n?n.getBoundingClientRect().right:0,linesLeft:L.getBoundingClientRect().left};});
   assert(wide.linesLeft>wide.numRight,'넓은 화면은 번호와 본문이 떨어져 있다');
   assert.equal(wide.pad,0,'겹치지 않으면 여백을 두지 않는다');
+  assert.equal(await page.evaluate(()=>JSON.stringify(P)),originalPages,'위치와 여백 조정으로 원고 쪽·줄·색상이 바뀌지 않는다');
+
+  // 7) 세 자리 쪽 번호도 첫 렌더에서 본문 폭을 다시 맞춘다.
+  await page.setViewportSize({width:1920,height:1080});
+  await page.evaluate(pages=>{const plain=pages.map(pg=>pg.map(row=>row.filter(r=>r.c!=='r')));openPrompter(Array.from({length:120},(_,i)=>structuredClone(plain[i%plain.length])));go(118,true);document.getElementById('viewSingle').click();},manuscript());
+  await page.waitForTimeout(300);m=await page.evaluate(measure('#page'));
+  assert.equal(m.nums[0].text,'119');assert.equal(Math.round(m.nums[0].l),8);assert.equal(m.overlaps.length,0,'세 자리 번호도 첫 표시에서 겹치지 않는다');assert(m.rows.every(r=>r.tl>=m.nums[0].r+8),'세 자리 번호 뒤에 본문 간격을 유지한다');
   console.log('PASS 쪽 번호 자리만큼 본문 왼쪽 여백 — 조작창 쪽 보기·단독 전체화면·스크롤 보기·송출창 모두 겹침 없음, 쪽을 끄면 여백 제거, 본문이 오른쪽으로 넘치지 않음, 겹치지 않는 화면은 여백 없음');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
