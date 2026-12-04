@@ -62,7 +62,7 @@ async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Ma
 async function read(zip,headerText){
  const header=parse(headerText),styles=all(header,HH,'style'),marker=styles.map(s=>s.getAttribute('name')||'').map(s=>/^PROM (\d+)줄$/.exec(s)).find(Boolean);
  if(!marker)return null;
- const count=+marker[1];if(count<4||count>60)return null;
+ const count=+marker[1];if(count<3||count>60)return null;
  const startStyle=styles.find(s=>s.getAttribute('name')==='PROM paragraph start')?.getAttribute('id');
  const dawnStyle=styles.find(s=>s.getAttribute('name')==='PROM dawn start')?.getAttribute('id');
  const kinds={},shapes=Object.fromEntries(all(header,HH,'charPr').map(e=>[e.getAttribute('id'),e]));
@@ -108,4 +108,5 @@ async function read(zip,headerText){
 }
 return {create,read};
 })();
+
 

@@ -71,6 +71,7 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
 #lines.g7{inset:13.39% 2.38%}
 .ln{flex:1;display:flex;align-items:center;justify-content:center;white-space:pre;transition:opacity .25s}
 .ln.read{opacity:.4}
+#lines:not(.edit) .ln{min-height:0;line-height:1.2}
 #lines.edit{outline:3px dashed #4f8cff;outline-offset:-3px;cursor:text;caret-color:#ff0}
 #lines.edit .ln{display:block;flex:none;height:var(--lh);line-height:var(--lh);white-space:pre-wrap;transition:none}
 #lines.edit:focus{outline-color:#ff0}
@@ -155,6 +156,8 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
     <div id="templateNote" aria-live="polite"></div>
     <div class="mode-row"><label for="fontPick">글꼴</label><select id="fontPick" title="새로 만드는 프롬프터의 본문 글꼴입니다. 이 PC에 설치된 글꼴만 표시됩니다."></select><label title="새로 만드는 프롬프터의 본문을 굵게 표시합니다"><input type="checkbox" id="fontPickBold" checked> 굵게</label></div>
     <div id="optrow"><div class="row" id="desktopLines"><b>한 화면 줄 수</b>
+      <label><input type="radio" name="lines" value="3"> 3줄</label>
+      <label><input type="radio" name="lines" value="4"> 4줄</label>
       <label><input type="radio" name="lines" value="5" checked> 5줄</label>
       <label><input type="radio" name="lines" value="6"> 6줄</label>
       <label><input type="radio" name="lines" value="7"> 7줄</label></div>
@@ -942,7 +945,7 @@ function render(){
     const sp=document.createElement('span'); sp.style.display='inline-block';
     while(el.firstChild)sp.appendChild(el.firstChild); el.appendChild(sp);
     const w=sp.getBoundingClientRect().width, max=el.clientWidth;
-    if(w>max&&max>0)sp.style.cssText+=';transform:scale('+(max/w)+')';
+    if(w>max&&max>0)sp.style.cssText+=';transform:scaleX('+(max/w)+')';
   });
   $('pg').textContent=`${page+1} / ${P.length}`;
   queueMicrotask(()=>notifyUI('render'));
@@ -950,7 +953,7 @@ function render(){
 // 쪽 보기 글자 크기(60~140%). 이 브라우저에만 저장한다
 let pageScale=(()=>{try{const n=Number(localStorage.getItem('promPageTextScale'));if(n>=60&&n<=140)return n}catch(_){}return 100})();
 function syncPageScale(){$('pageTextReset').textContent=pageScale+'%';$('pageTextSmaller').disabled=pageScale<=60;$('pageTextLarger').disabled=pageScale>=140}
-function setPageScale(n){pageScale=Math.max(60,Math.min(140,Math.round(n/10)*10||100));try{localStorage.setItem('promPageTextScale',String(pageScale))}catch(_){}syncPageScale();fit()}
+function setPageScale(n){pageScale=Math.max(60,Math.min(140,Math.round(n/10)*10||100));try{localStorage.setItem('promPageTextScale',String(pageScale))}catch(_){}syncPageScale();if(editing)fit();else render()}
 function fit(){
   const W=$('stage').clientWidth||innerWidth,H=$('stage').clientHeight||innerHeight,ratio=210/118, L=$('lines'), el=$('page');
   if(window.PromPptxOriginal?.isActive()){
@@ -986,11 +989,6 @@ function fit(){
   el.style.width=w+'px'; el.style.height=h+'px';
   // 32pt 글자 / 118mm 높이 비율을 그대로 유지
   el.style.fontSize=(h*11.29/118*5/LINES*pageScale/100)+'px';
-  if(pageScale>100){      // 글자를 키워도 가장 긴 줄이 화면 폭을 넘지 않게 맞춘다
-    let over=1;
-    for(const row of L.children){const k=row.children;if(!k.length)continue;const w=k[k.length-1].getBoundingClientRect().right-k[0].getBoundingClientRect().left,max=row.clientWidth;if(w>max&&max>0)over=Math.min(over,max/w);}
-    if(over<1)el.style.fontSize=(parseFloat(el.style.fontSize)*over*.98)+'px';
-  }
   L.classList.toggle('g6',LINES===6); L.classList.toggle('g7',LINES===7);
   if(cueSpace)L.style.bottom=((LINES===7?13.39:LINES===6?8.82:4.24)+cueSpace*100)+'%';
   L.style.setProperty('--lh',(h*(1-2*0.0424)/LINES*(LINES===7?0.8:LINES===6?0.9:1))+'px');   // 편집할 때 한 줄 높이
@@ -1298,9 +1296,13 @@ function buildDawnPrompter(paras,K){
 }
 // 일반 원고(hwp·hwpx·글) → 프롬프터 규칙 K줄 쪽
 function buildPrompter(paras,K){
+  const oldMax=MAXW,oldTarget=TARGET;
+  if(!MOBILE&&K<5){MAXW*=K/5;TARGET*=K/5}
+  try{
   if(pageTemplate===3)return buildDawnPrompter(paras,K);
   const U=buildUnits(paras), W=U.flatMap(wrapUnit), L=pageTemplate===2?spreadSparsePrompterLines(W,K):W;      // 템플릿1은 쪽을 K줄로 꽉 채우므로 짧은 덩어리를 펼치지 않고, 템플릿2만 2~3줄로 펼친다
   return paginateLines(L,K,U.proverbs?8.0:3.0);      // 잠언은 한 잠언을 한 쪽에 두려고 섞는 비용을 크게 둔다
+  }finally{MAXW=oldMax;TARGET=oldTarget}
 }
 // 이미 프롬프터로 만든 쪽(5줄 기준)을 다른 줄 수로 다시 나눈다. 빈 줄 채움과 >> 는 지우고 새 쪽 규칙으로 다시 넣는다
 function reflow(pages,n){
@@ -2089,7 +2091,7 @@ function parseSaved(text){
   if(!o||o.app!=='sermon-prompter'||!Array.isArray(o.pages))throw new Error('이 프로그램에서 저장한 파일이 아닙니다.');
   const pages=o.pages.map(p=>(Array.isArray(p)?p:[]).map(l=>(Array.isArray(l)?l:[]).filter(r=>r&&typeof r.t==='string')
     .map(r=>({t:cleanText(r.t,true),c:['k','b','r','n'].includes(r.c)?r.c:'k',...(/^#[0-9a-f]{6}$/i.test(r.hex||'')?{hex:r.hex.toLowerCase()}:{}),...(r.paragraphStart===true?{paragraphStart:true}:{}),...(r.dawnStart===true?{dawnStart:true}:{})})).filter(r=>r.t)));
-  const lines=Math.min(o.mobile?60:16,Math.max(o.mobile?4:5,+o.lines||5,...pages.map(p=>p.length)));      // 모바일은 화면 높이에 따라 4~16줄
+  const lines=Math.min(o.mobile?60:16,Math.max(o.mobile?4:3,+o.lines||5,...pages.map(p=>p.length)));      // 모바일은 화면 높이에 따라 4~16줄
   if(!pages.some(hasText))throw new Error('읽을 내용이 없습니다.');
   return {pages,lines,mobile:o.mobile||false,meta:o.meta||{},template:[2,3].includes(+o.template)?+o.template:1};
 }
@@ -3106,13 +3108,14 @@ if(window.PRELOAD_PAGES)openPrompter(window.PRELOAD_PAGES);
 <script src="slide-layout.js?v=20261016-6"></script>
 <script src="smooth-scroll.js?v=20261017-line1"></script>
 <script src="scroll-view.js?v=20261203-pngutter1"></script>
-<script src="display-screens.js?v=20261023-local-output"></script><script src="prompter-font.js?v=20261103-bold2"></script><script src="workspace.js?v=20261203-pnleft2"></script>
+<script src="display-screens.js?v=20261023-local-output"></script><script src="prompter-font.js?v=20261103-bold2"></script><script src="workspace.js?v=20261204-rows34"></script>
 <script src="overview.js?v=20261203-startgrid1"></script>
 <script src="voice-lab.js?v=20261016-1"></script>
 <script src="extras.js?v=20261104-startup1"></script>
-<script src="ppt/drive-config.js?v=20261020-sync1"></script><script src="google-session.js?v=20261021-session1"></script><script src="prompter-pptx.js?v=20261031-hex1"></script><script src="prompter-hwpx.js?v=20261201-dawn3"></script><script src="drive-sync.js?v=20261021-session1"></script>
+<script src="ppt/drive-config.js?v=20261020-sync1"></script><script src="google-session.js?v=20261021-session1"></script><script src="prompter-pptx.js?v=20261031-hex1"></script><script src="prompter-hwpx.js?v=20261204-rows34"></script><script src="drive-sync.js?v=20261021-session1"></script>
 
 <div data-prom-support class="prom-support-floating" aria-label="사용자 도움말"></div><script src="support.js?v=20261102-current-help1"></script></body>
 </html>
+
 
 

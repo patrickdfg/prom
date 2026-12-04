@@ -48,7 +48,7 @@
     display.style.setProperty('--manual-line-height',String(1.2*manualSpacing/100));
     // 쪽 번호 자리를 먼저 비운 뒤 줄 폭을 맞춘다.
     syncPageNumberFont();syncPageNumberGutter();
-    display.querySelectorAll('.ln>span').forEach(s=>{s.style.transform='';const w=s.scrollWidth,max=s.parentElement.clientWidth;if(w>max)s.style.transform=`scale(${max/w})`;});
+    display.querySelectorAll('.ln>span').forEach(s=>{s.style.transform='';const w=s.scrollWidth,max=s.parentElement.clientWidth;if(w>max)s.style.transform=`scaleX(${max/w})`;});
   }
   const zoomTools=document.getElementById('scrollTextTools'),toolsToggle=document.getElementById('displayToolsToggle');
   let hideToolsTimer=null;
@@ -182,4 +182,5 @@
   syncFullscreen();
   if(new URLSearchParams(location.search).get('fullscreen')==='1')enterFullscreen();
 })();
+
 

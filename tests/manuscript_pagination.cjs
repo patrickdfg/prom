@@ -34,9 +34,9 @@ function check(paras,K){
   assert.equal(JSON.stringify(paras),original,'source formatting, marks and text are immutable');
   return {pages,lines};
 }
-for(const K of [5,6,7])for(const paras of fixtures)check(paras,K);
+for(const K of [3,4,5,6,7])for(const paras of fixtures)check(paras,K);
 // Literal angle-bracket notes must not disappear at the manuscript start or before a greeting.
-for(const K of [5,6,7]){
+for(const K of [3,4,5,6,7]){
   const heading=check([para('<오늘의 말씀>'),para('하나님은 <사랑>이십니다.')],K).pages.flatMap(text).join(' ');
   assert(heading.includes('<오늘의 말씀>'),'opening angle-bracket heading preserved');
   assert(heading.includes('<사랑>'),'inline angle-bracket text preserved');
@@ -71,9 +71,10 @@ assert(longPaste.flatMap(text).every(t=>!/^\d+\.?$/.test(t.trim())),'pasted long
 (async()=>{
   if(process.argv[2]){
     const {pages}=await c.parseHwp(fs.readFileSync(process.argv[2]));assert(pages.ms,'actual HWP recognized as manuscript');
-    for(const K of [5,6,7])check(pages.ms,K);
+    for(const K of [3,4,5,6,7])check(pages.ms,K);
     const result=c.buildPrompter(pages.ms,5);
     console.log('PASS actual HWP import, 5/6/7-row paragraph boundaries, numbering, source content and colors; '+result.length+' pages at 5 rows');
   }
   console.log('PASS blank paragraphs, explicit page breaks, heading attachment, typed/automatic numbering, decimals, colors, page marks, mobile and existing prompter');
 })().catch(e=>{console.error(e);process.exitCode=1});
+

@@ -7,7 +7,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=re
   await page.addInitScript(()=>window.showSaveFilePicker=undefined);
   await page.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
   const fixtures=[];
-  for(const count of [5,6,7]){
+  for(const count of [3,4,5,6,7]){
    const pages=Array.from({length:2},(_,pi)=>Array.from({length:count},(_,li)=>li===1?[]:[{t:pi+'-'+li+'  앞 & <뒤> ',c:'k'},{t:'강조',c:'b'},{t:' 2',c:'r'},{t:' 1.',c:'n'}]));
    await page.evaluate(({pages,count})=>{setMode(false);LINES=count;baseName='저장 시험';document.getElementById('theme').value=count===6?'white':'dark';applyTheme();openPrompter(pages);dirty=true;},{pages,count});
    const before=await page.evaluate(()=>JSON.stringify(P));await page.click('#save');
@@ -41,6 +41,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=re
   // 저장 선택기를 취소하면 다운로드나 편집 상태 변경이 없다.
   await page.evaluate(()=>window.showSaveFilePicker=async()=>{throw new DOMException('cancel','AbortError');});
   let downloaded=false;page.on('download',()=>downloaded=true);await page.click('#save');await page.click('#saveHwpx');await page.waitForTimeout(100);assert.equal(downloaded,false);
-  assert.deepEqual(errors,[]);console.log('PASS save format dialog, HWPX 5/6/7-row text/color/blank/page roundtrip, manual XML edit, input preservation and picker cancel');
+  assert.deepEqual(errors,[]);console.log('PASS save format dialog, HWPX 3/4/5/6/7-row text/color/blank/page roundtrip, manual XML edit, input preservation and picker cancel');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

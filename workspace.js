@@ -160,7 +160,7 @@
         // Refit only their displayed width, without rebuilding manuscript rows.
         $('lines').querySelectorAll('.ln>span').forEach(span=>{
           span.style.transform='';const width=span.scrollWidth,max=span.parentElement.clientWidth;
-          if(width>max&&max>0)span.style.transform='scale('+(max/width)+')';
+          if(width>max&&max>0)span.style.transform='scaleX('+(max/width)+')';
         });
       }
     }
@@ -571,4 +571,5 @@
   if(P.length){background=null;window.PromUI.render();}
   setInterval(()=>{syncPresentationMode();if(channel)channel.postMessage({type:'heartbeat'});if(audience && !audience.closed)audience.postMessage({type:'heartbeat'},location.origin);},3000);
 })();
+
 
