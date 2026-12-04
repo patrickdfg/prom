@@ -55,6 +55,7 @@ button{font:inherit;cursor:pointer}
 #demo{position:fixed;right:16px;bottom:16px;z-index:10;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;line-height:1.5;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
 .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#pageSettings{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:12px}#pageSettings legend{padding:0 6px}#pageSettings .pagination-help{font-size:12px;margin:10px 0 0}#pageSettings .row{gap:10px}
 #loadmsg{margin-top:12px;color:var(--warn);min-height:1.4em}
 /* 프롬프터 화면 */
 #view{display:none;position:fixed;inset:0;background:#000}
@@ -152,8 +153,14 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
 쪽을 직접 나누려면 --- 를 한 줄로 넣으세요."></textarea>
     </div>
     <div class="mode-row"><label for="layoutMode">화면 구성</label><select id="layoutMode"><option value="desktop">PC · 큰 화면</option><option value="mobile">모바일 · 세로 화면</option></select></div>
-    <div class="mode-row"><label for="pageTemplate">쪽 구성</label><select id="pageTemplate" title="새로 만드는 프롬프터의 쪽을 나누는 방식입니다"><option value="1">템플릿1 · 꽉 채움</option><option value="2">템플릿2 · 문단별 쪽</option><option value="3">템플릿3 · 새벽(말씀연속 잠언각페이지)</option></select></div>
+    <div class="mode-row"><label for="pageTemplate">쪽 구성</label><select id="pageTemplate" title="새로 만드는 프롬프터의 쪽을 나누는 방식입니다"><option value="1">템플릿1 · 꽉 채움</option><option value="2">템플릿2 · 문단별 쪽</option><option value="3">템플릿3 · 새벽(말씀연속 잠언각페이지)</option><option value="0">사용자 설정</option></select></div>
     <div id="templateNote" aria-live="polite"></div>
+    <fieldset id="pageSettings"><legend>원고 배치 설정</legend>
+      <div class="mode-row"><label for="pageBreakMode">쪽 나누기</label><select id="pageBreakMode"><option value="continuous">전체 연결</option><option value="paragraph">문단별 새 쪽</option><option value="proverbs">잠언만 새 쪽</option></select></div>
+      <div class="mode-row"><label for="lineFillMode">줄 채우기</label><select id="lineFillMode"><option value="meaning">의미 우선</option><option value="fill">가로 꽉 채움</option></select></div>
+      <div class="row"><label><input id="showContinuation" type="checkbox"> 이어짐 &gt;&gt; 표시</label><label><input id="paragraphGap" type="checkbox"> 문단 사이 빈 줄</label><label><input id="keepPageBreaks" type="checkbox"> 원고의 강제 쪽 나누기 유지</label><label><input id="mergeShortParagraphs" type="checkbox"> 짧은 문단 합치기</label></div>
+      <p class="pagination-help">3줄은 가로 꽉 채움이 기본입니다. 단어 중간에서는 자르지 않고 직접 넣은 줄바꿈은 유지합니다. 새로 만드는 원고에 적용됩니다.</p>
+    </fieldset>
     <div class="mode-row"><label for="fontPick">글꼴</label><select id="fontPick" title="새로 만드는 프롬프터의 본문 글꼴입니다. 이 PC에 설치된 글꼴만 표시됩니다."></select><label title="새로 만드는 프롬프터의 본문을 굵게 표시합니다"><input type="checkbox" id="fontPickBold" checked> 굵게</label></div>
     <div id="optrow"><div class="row" id="desktopLines"><b>한 화면 줄 수</b>
       <label><input type="radio" name="lines" value="3"> 3줄</label>
@@ -245,7 +252,7 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
   </dialog>
 </div>
 
-<script src="korean-line-breaks.js?v=20261029-meaning1"></script>
+<script src="page-settings.js?v=20261204-settings1"></script><script src="korean-line-breaks.js?v=20261029-meaning1"></script>
 <script src="video-cues.js?v=20261017-1"></script>
 <script src="scripture-speech.js?v=20261018-scripture1"></script><script src="speech-match.js?v=20261018-speech2"></script><script src="speech-safe-follow.js?v=20261029-safe1"></script>
 <script src="speech-lexicon.js?v=20261020-lex1"></script><script src="optional-speech.js?v=20261018-parentheses1"></script><script src="speech-fold.js?v=20261020-fold1"></script><script src="ppt/core.js?v=20261020-fold1"></script><script src="pptx-original.js?v=20261031-hex1"></script><script>window.PRELOAD_PAGES=null;</script>
@@ -356,7 +363,7 @@ const lineText=l=>l.map(x=>x.t).join('');
 // 폭 17.5를 넘는 줄은 띄어쓰기 자리에서 접는다 (한글이 화면에서만 접어 둔 긴 문단 대응)
 const fitLines=ls=>ls.flatMap(l=>width(lineText(l).trimEnd())>17.5?wrapRuns(l,15):[l]);
 function paginate(paras){
-  const finish=pages=>{if(typeof chosenTemplate==='function'&&chosenTemplate()===3)pages.ms=paras;return pages};      // 짧은 새벽 원고도 원래 문단과 잠언 번호 경계를 유지한다
+  const finish=pages=>{if(typeof chosenTemplate==='function'&&(chosenTemplate()===3||typeof readPageSettings==='function'))pages.ms=paras;return pages};      // 짧은 새벽 원고도 원래 문단과 잠언 번호 경계를 유지한다
   const chunk=(arr,n)=>{const o=[];for(let i=0;i<arr.length;i+=n)o.push(arr.slice(i,i+n));return o};
   const longest=Math.max(0,...paras.flatMap(p=>paraLines(p,true)).map(l=>width(lineText(l).trimEnd())));
   const isManuscript=longest>17.5;      // 폭 17.5를 넘는 줄이 있으면 프롬프터가 아니라 일반 원고
@@ -1030,13 +1037,13 @@ function scrubTofu(){
   window.__tofu=bad;
 }
 let LINES=5, pending=null;
-const chosenTemplate=()=>[2,3].includes(+$('pageTemplate')?.value)?+$('pageTemplate').value:1;
+const chosenTemplate=()=>[0,2,3].includes(+$('pageTemplate')?.value)?+$('pageTemplate').value:1;
 const chosenMode=()=>{const r=document.querySelector('input[name=lines]:checked');return r?r.value:'5'};
 const chosenLines=()=>{const m=chosenMode();return m==='m'?MOBILE_LINES:+m};
 /* ---------- 프롬프터 규칙으로 쪽 나누기 ---------- */
 // 폭: 한글·한자·전각은 1, 그 밖(영문·숫자·따옴표·부호)은 0.5. 한 줄은 17.5 이하, 줄 길이는 12.5 안팎으로 맞춘다
 const pw=s=>{let w=0;for(const ch of s)w+=/[가-힣ᄀ-ᇿ㄰-㆏一-鿿　-〿！-｠￠-￦]/.test(ch)?1:0.5;return w};
-let pageTemplate=1;      // 쪽 구성 템플릿: 1=꽉 채움(>> 없음), 2=문단별 쪽(>> 있음), 3=새벽말씀
+let pageTemplate=1,pageRules=null;      // 쪽 구성 템플릿: 1=꽉 채움(>> 없음), 2=문단별 쪽(>> 있음), 3=새벽말씀
 // 한 줄 폭. 모바일(폰 세로 전용)은 한 줄을 짧게(10.5) 하고 한 쪽에 10줄을 넣어 길게 만든다
 // 모바일 글자 크기(px). 기본은 성령말씀 앱 본문(16px)보다 1 큰 17px. 한 줄 글자 수와 한 쪽 줄 수는 이 크기와 화면에 맞춰 정한다
 const MFS_MIN=14, MFS_MAX=40; let MFS=17;
@@ -1075,11 +1082,11 @@ function buildUnits(paras){
   const indented=p=>/^[ \t 　]/.test(rawOf(p));
   const indentMode=rest.length===paras.slice(s).length&&rest.some(indented)&&rest.some(p=>!indented(p));
   const proverbs=indentMode||rest.filter(p=>p.num).length>=3;   // 번호 매긴 문단이 여러 개면 말씀 중간의 잠언 목록으로 본다
-  const units=[]; let blk=0, last=null, pendingBrk=false;
+  const units=[]; let blk=0, last=null, pendingBrk=false,pendingGreeting=false;
   for(let pi=s;pi<paras.length;pi++){
     const p=paras[pi];
     if(p.pb&&units.length){blk++;pendingBrk=true}      // 원고의 명시적인 쪽 나누기(Ctrl+Enter)는 새 쪽으로 시작한다
-    if(pi===helloBreak&&units.length){blk++;pendingBrk=true}
+    if(pi===helloBreak&&units.length){blk++;pendingBrk=true;pendingGreeting=true}
     if(!p.runs.some(r=>r.t.replace(/[\s 　]/g,''))&&units.length){
       // <소제목>만 외딴 한 쪽이 되지 않도록 그 뒤의 빈 줄은 다음 본문과 잇는다.
       const tail=units[units.length-1].words.map(w=>w.segs.map(s=>s.t).join('')).join(' ');
@@ -1089,17 +1096,17 @@ function buildUnits(paras){
     if(proverbs&&p.num&&units.length&&rawOf(p).trim())blk++;      // 번호가 붙은 문단 = 새 잠언
     const {segs,mpos}=paraSegs(p);
     const chars=[]; for(const sg of segs)for(const ch of sg.t)chars.push([ch,sg.c]);
-    let cw=null, cu={words:[],blk}, mk=0;
+    let cw=null, cu={words:[],blk,paragraphId:pi}, mk=0;
     if(p.num&&rawOf(p).trim())cu.words.push({segs:[{t:p.num,c:'n'}],marks:[],num:true});   // 번호는 단어로 맨 앞에 (직전 단어로 치지 않는다)
     const endWord=()=>{if(cw){cu.words.push(cw);last=cw;cw=null}};
-    const endUnit=()=>{endWord();if(cu.words.length){if(pendingBrk){cu.brk=true;pendingBrk=false}units.push(cu)}cu={words:[],blk}};
+    const endUnit=()=>{endWord();if(cu.words.length){if(pendingBrk){cu.brk=true;pendingBrk=false;if(pendingGreeting){cu.greetingBreak=true;pendingGreeting=false}}units.push(cu)}cu={words:[],blk,paragraphId:pi}};
     const marksAt=i=>{while(mk<mpos.length&&mpos[mk].pos<=i){const w=cw||last;if(w)w.marks.push(mpos[mk].page);mk++}};
     chars.forEach(([ch,c],i)=>{
       marksAt(i);
       if(ch===' ')endWord();
       else if(ch==='\n'){
         // 줄바꿈 바로 앞이 비어 있으면(문단 맨 앞의 줄바꿈, 줄바꿈 두 번) 원고에 빈 줄이 있는 것이다. 빈 문단과 똑같이 새 덩어리로 본다
-        if(!cw&&!cu.words.length&&units.length){blk++;cu={words:[],blk}}
+        if(!cw&&!cu.words.length&&units.length){blk++;cu={words:[],blk,paragraphId:pi}}
         else endUnit();
       }
       else{ if(!cw)cw={segs:[],marks:[]}; const l=cw.segs[cw.segs.length-1]; if(l&&l.c===c)l.t+=ch; else cw.segs.push({t:ch,c}) }
@@ -1135,6 +1142,15 @@ function wrapUnit(u){
     arr.forEach((w,wi)=>{ if(wi){const l=runs[runs.length-1]; add(' ',l.c==='r'?'k':l.c)} w.segs.forEach(sg=>add(sg.t,sg.c)) });
     return runs;
   };
+  if(u.packed){
+    const rows=[];let words=[],width=0;
+    for(const word of ws){
+      if(words.length&&width+0.5+word.w>MAXW){rows.push(words);words=[];width=0}
+      width+=word.w+(words.length?0.5:0);words.push(word);
+    }
+    if(words.length)rows.push(words);
+    return rows.map((g,i)=>({runs:join(g),blk:u.blk,paragraphId:u.paragraphId,ue:i===rows.length-1,...(u.brk&&i===0?{brk:true}:{}),...(u.greetingBreak&&i===0?{greetingBreak:true}:{})}));
+  }
   // 문장이 끝나는 곳(. ? !)에서는 줄을 바꾼다. 한 문장이 17.5 안이면 한 줄, 아니면 12.5 안팎으로 고르게 나눈다
   const sents=[]; let cur=[];
   ws.forEach(w=>{cur.push(w); if(/[.?!]$/.test(w.end)){sents.push(cur);cur=[]}});
@@ -1170,7 +1186,7 @@ function wrapUnit(u){
     }
     groups.push(...selected);
   }
-  return groups.map((g,gi)=>({runs:join(g),blk:u.blk,ue:gi===groups.length-1,nosent:u.nosent,...(u.brk&&gi===0?{brk:true}:{})}));
+  return groups.map((g,gi)=>({runs:join(g),blk:u.blk,paragraphId:u.paragraphId,ue:gi===groups.length-1,nosent:u.nosent,...(u.brk&&gi===0?{brk:true}:{}),...(u.greetingBreak&&gi===0?{greetingBreak:true}:{})}));
 }
 const plainOf=l=>l.runs.filter(r=>r.c!=='r').map(r=>r.t).join('').trimEnd();
 // 줄 목록(각 줄에 덩어리 번호 blk)을 K줄 쪽으로 나눈다.
@@ -1190,7 +1206,7 @@ function paginateMobile(L,K){
 }
 const gtRun=()=>[{t:'>>',c:'k'}];
 // 템플릿2(문단별 쪽): 덩어리를 한 쪽에 섞지 않고, 짧은 쪽은 앞을 빈 줄로 채우며, 문장 도중이나 앞 쪽이 이어지면 마지막 줄에 >> 를 붙인다
-function paginateBlocks(L,K,mix=3.0){
+function paginateBlocks(L,K,mix=3.0,rules=null){
   const N=L.length; if(!N)return [];
   if(MOBILE)return paginateMobile(L,K);
   const info=L.map(l=>{const t=plainOf(l); return {sent:!l.nosent&&R_SENT.test(t),clause:R_CLAUSE.test(t),ue:!!l.ue,wd:pw(l.runs.map(r=>r.t).join('').trimEnd())}});
@@ -1227,8 +1243,8 @@ function paginateBlocks(L,K,mix=3.0){
     // 글은 늘 쪽 위에서부터 놓고 모자란 줄은 아래를 빈 줄로 채운다. 이어지면 글 바로 아래 줄에 >> 를 둔다
     if(MOBILE) pg=body.map(r=>r.slice());          // 폰 화면용은 >> 와 빈 줄 채움 없이 글만 둔다
     else if(last||boundary||sf===0&&f.sent) pg=body.concat(blanks(sf));
-    else if(k===K){ pg=body.map(r=>r.slice()); pg[k-1].push({t:' >>',c:'k'}) }
-    else pg=body.concat([gtRun()],blanks(sf-1));
+    else if(k===K){ pg=body.map(r=>r.slice()); if(!rules||rules.arrows)pg[k-1].push({t:' >>',c:'k'}) }
+    else pg=body.concat(rules&&!rules.arrows?blanks(sf):[gtRun(),...blanks(sf-1)]);
     pages.push(pg); i=j;
   }
   return pages;
@@ -1267,14 +1283,14 @@ function spreadSparsePrompterLines(lines,K){
   return out;
 }
 // 새벽말씀은 설명을 이어 채우고, 잠언 제목 또는 번호 목록부터 각 잠언을 새 쪽에서 시작한다.
-function buildDawnPrompter(paras,K){
+function buildDawnPrompter(paras,K,rules=null){
   const raw=p=>p.runs.map(r=>r.t).join('');
   const heading=p=>/^\s*[<〈《\[]?\s*(?:오늘의\s*)?잠언(?:\s*말씀)?\s*[>〉》\]:：]?\s*$/.test(raw(p));
   const number=p=>String(p.num||raw(p).match(/^\s*(\d+[.)]?(?!\d)|[①-⑳])(?:\s|$)/)?.[1]||'');
   const hello=paras.findIndex(p=>raw(p).includes('할렐루야'));
   let first=paras.findIndex((p,i)=>i>hello&&heading(p));
   if(first<0)first=paras.findIndex((p,i)=>i>hello&&/^(?:1[.)]?|①)$/.test(number(p))&&paras.slice(i+1).some(q=>/^(?:2[.)]?|②)$/.test(number(q))));
-  if(first<0){const U=buildUnits(paras.map(p=>({...p,pb:false})));return paginateLines(U.flatMap(wrapUnit),K)}
+  if(first<0){const U=buildUnits(paras.map(p=>({...p,pb:rules?.keepBreaks?!!p.pb:false})));return rules?PromPageSettings.paginate(U.flatMap(u=>wrapUnit({...u,packed:rules.wrap==='fill'})),K,rules):paginateLines(U.flatMap(wrapUnit),K)}
   const title=heading(paras[first]),numbered=paras.slice(first).some(p=>number(p));
   const groups=[paras.slice(0,first)];let group=[],gap=false;
   for(let i=first;i<paras.length;i++){
@@ -1288,17 +1304,27 @@ function buildDawnPrompter(paras,K){
   if(group.length)groups.push(group);
   const L=[];
   groups.forEach((ps,i)=>{
-    const U=buildUnits(ps.map(p=>({...p,pb:false}))),rows=U.flatMap(wrapUnit);
-    if(i>0&&rows.length){rows.forEach(l=>delete l.brk);rows[0].brk=true;rows[0].runs[0]={...rows[0].runs[0],dawnStart:true}}
+    const U=buildUnits(ps.map(p=>({...p,pb:rules?.keepBreaks?!!p.pb:false}))),rows=U.flatMap(u=>wrapUnit({...u,packed:rules?.wrap==='fill'}));
+    rows.forEach(l=>l.paragraphId=i+':'+l.paragraphId);
+    if(i>0&&rows.length){if(!rules?.keepBreaks)rows.forEach(l=>delete l.brk);rows[0].brk=true;rows[0].runs[0]={...rows[0].runs[0],dawnStart:true}}
     L.push(...rows);
   });
-  return paginateLines(L,K);
+  return rules?PromPageSettings.paginate(L,K,rules):paginateLines(L,K);
 }
 // 일반 원고(hwp·hwpx·글) → 프롬프터 규칙 K줄 쪽
 function buildPrompter(paras,K){
   const oldMax=MAXW,oldTarget=TARGET;
   if(!MOBILE&&K<5){MAXW*=K/5;TARGET*=K/5}
   try{
+  if(pageRules){
+    if(pageRules.mode==='proverbs')return buildDawnPrompter(paras,K,pageRules);
+    const units=buildUnits(paras),rows=units.flatMap(u=>wrapUnit({...u,packed:pageRules.wrap==='fill'}));
+    if(pageRules.mode==='paragraph'&&pageRules.mergeShort&&!pageRules.gap&&!MOBILE){
+      const body=pageRules.wrap==='meaning'?spreadSparsePrompterLines(rows,K):rows;
+      return paginateBlocks(body.map(l=>({...l,brk:!!l.greetingBreak||pageRules.keepBreaks&&l.brk})),K,units.proverbs?8.0:3.0,pageRules);
+    }
+    return PromPageSettings.paginate(rows,K,pageRules);
+  }
   if(pageTemplate===3)return buildDawnPrompter(paras,K);
   const U=buildUnits(paras), W=U.flatMap(wrapUnit), L=pageTemplate===2?spreadSparsePrompterLines(W,K):W;      // 템플릿1은 쪽을 K줄로 꽉 채우므로 짧은 덩어리를 펼치지 않고, 템플릿2만 2~3줄로 펼친다
   return paginateLines(L,K,U.proverbs?8.0:3.0);      // 잠언은 한 잠언을 한 쪽에 두려고 섞는 비용을 크게 둔다
@@ -1369,7 +1395,7 @@ function stripParen(pages){
 function startWith(pages,bg,original=null){
   if(original){
     window.PromPptxOriginal.activate(original);
-    pageTemplate=1;
+    pageTemplate=1;pageRules=null;
     lastSrc={pages,bg,original};
     try{localStorage.setItem('prompterLines','5')}catch(_){}
     setMode(false);
@@ -1379,14 +1405,14 @@ function startWith(pages,bg,original=null){
     return;
   }
   window.PromPptxOriginal?.clear();
-  pageTemplate=chosenTemplate();try{localStorage.setItem('prompterTemplate',String(pageTemplate))}catch(_){}
+  pageTemplate=chosenTemplate();pageRules=readPageSettings();try{localStorage.setItem('prompterTemplate',String(pageTemplate))}catch(_){}
   try{localStorage.setItem('prompterSkipParen',$('skipParen').checked?'1':'0')}catch(_){}
   if($('skipParen').checked)pages=stripParen(pages);
   lastSrc={pages,bg};
   const mode=chosenMode(); try{localStorage.setItem('prompterLines',mode)}catch(_){}
   setMode(mode==='m'); const n=chosenLines();
   LINES=n;
-  if(pageTemplate===3&&!pages.ms&&!pages.lines){const out=buildPrompter(pagesToMs(pages),n);if(out.length){openPrompter(out,bg);return}}
+  if((pageTemplate===3||pageRules)&&!pages.ms&&!pages.lines){const out=buildPrompter(pagesToMs(pages),n);if(out.length){openPrompter(out,bg);return}}
   if(MOBILE&&!pages.ms){const out=buildPrompter(pagesToMs(pages),n); if(out.length){openPrompter(out,bg);return}}
   if(pages.lines&&!MOBILE){openPrompter(paginateLines(pages.lines,n),bg);return}          // 덩어리 정보가 있는 프롬프터 대본
   if(pages.ms){
@@ -2072,7 +2098,7 @@ function snapshotPages(){
 async function savePages(){
   if(!P.length)return;
   const q=snapshotPages();
-  const body='{"app":"sermon-prompter","v":1,"lines":'+LINES+(MOBILE?',"mobile":'+MFS:'')+',"template":'+pageTemplate+',"pages":[\n'+q.map(p=>JSON.stringify(p)).join(',\n')+'\n],"meta":'+JSON.stringify(window.PromUI?.metadata()||{})+'}\n';
+  const body='{"app":"sermon-prompter","v":1,"lines":'+LINES+(MOBILE?',"mobile":'+MFS:'')+',"template":'+pageTemplate+',"pageSettings":'+JSON.stringify(pageRules)+',"pages":[\n'+q.map(p=>JSON.stringify(p)).join(',\n')+'\n],"meta":'+JSON.stringify(window.PromUI?.metadata()||{})+'}\n';
   const name=baseName+'_프롬프터.json', blob=new Blob([body],{type:'application/json'});
   window.PromDrive?.save(name,body);      // 구글에 로그인했으면 드라이브에도 같은 이름으로 저장한다
   if(window.showSaveFilePicker){      // 크롬: 내 컴퓨터에서 저장할 폴더·이름을 고른다
@@ -2093,7 +2119,7 @@ function parseSaved(text){
     .map(r=>({t:cleanText(r.t,true),c:['k','b','r','n'].includes(r.c)?r.c:'k',...(/^#[0-9a-f]{6}$/i.test(r.hex||'')?{hex:r.hex.toLowerCase()}:{}),...(r.paragraphStart===true?{paragraphStart:true}:{}),...(r.dawnStart===true?{dawnStart:true}:{})})).filter(r=>r.t)));
   const lines=Math.min(o.mobile?60:16,Math.max(o.mobile?4:3,+o.lines||5,...pages.map(p=>p.length)));      // 모바일은 화면 높이에 따라 4~16줄
   if(!pages.some(hasText))throw new Error('읽을 내용이 없습니다.');
-  return {pages,lines,mobile:o.mobile||false,meta:o.meta||{},template:[2,3].includes(+o.template)?+o.template:1};
+  return {pages,lines,mobile:o.mobile||false,meta:o.meta||{},template:[0,2,3].includes(+o.template)?+o.template:1,pageSettings:PromPageSettings.normalize(o.pageSettings)};
 }
 $('save').onclick=()=>{$('saveDialog').showModal();showBar();};
 $('saveDialog').addEventListener('keydown',e=>e.stopPropagation());
@@ -2139,7 +2165,7 @@ async function saveHwpx(editedPages){
   try{
     const pages=editedPages||snapshotPages(),fontName=$('page').classList.contains('fallback')?'Malgun Gothic':'HY견고딕';
     const backgroundJpeg=$('theme').value==='cloud'?await currentPptBackgroundJpeg():'';
-    const blob=await PromHwpx.create(pages,{count:LINES,dark:$('theme').value==='dark',title:baseName,fontName,backgroundJpeg,template:pageTemplate}),name=baseName+'_프롬프터.hwpx';
+    const blob=await PromHwpx.create(pages,{count:LINES,dark:$('theme').value==='dark',title:baseName,fontName,backgroundJpeg,template:pageTemplate,pageSettings:pageRules}),name=baseName+'_프롬프터.hwpx';
     if(window.showSaveFilePicker){
       try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'한글 문서',accept:{'application/hwp+zip':['.hwpx']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('HWPX로 저장했습니다 · '+h.name+' · '+pages.length+'쪽',6000);return true;}
       catch(e){if(e&&e.name==='AbortError')return;}
@@ -2932,15 +2958,15 @@ function startPendingFile(){
     window.PromPptxOriginal?.clear();
     if(+r.mobile>=MFS_MIN&&+r.mobile<=MFS_MAX)MFS=+r.mobile;
     setMode(r.mobile);LINES=r.lines;
-    pageTemplate=[2,3].includes(r.template)?r.template:1;
-    openPrompter(r.mobile||pageTemplate!==1?r.pages:refillPages(dropLegacyMarks(r.pages),LINES));notifyUI('applyMetadata',r.meta);render();
+    pageTemplate=[0,2,3].includes(r.template)?r.template:1;pageRules=PromPageSettings.normalize(r.pageSettings);
+    openPrompter(r.mobile||pageRules||pageTemplate!==1?r.pages:refillPages(dropLegacyMarks(r.pages),LINES));notifyUI('applyMetadata',r.meta);render();
     lastSrc={pages:P.map(p=>p.slice())};dirty=false;
     toast('저장한 파일을 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',5000);
   }else if(r.preserve){
     window.PromPptxOriginal?.clear();
     setMode(false);LINES=r.lines;
     if(r.preserve==='hwpx'){$('theme').value=r.bg?'cloud':r.dark?'dark':'white';applyTheme();}
-    pageTemplate=r.asis?chosenTemplate():[2,3].includes(r.template)?r.template:1;
+    pageTemplate=r.asis?chosenTemplate():[0,2,3].includes(r.template)?r.template:1;pageRules=r.asis?null:PromPageSettings.normalize(r.pageSettings);
     openPrompter(r.preserve==='html'||r.asis||r.keepPages||pageTemplate!==1?r.pages:refillPages(dropLegacyMarks(r.pages),LINES),r.bg);
     lastSrc={pages:P.map(p=>p.slice()),bg:r.bg};dirty=false;
     if(r.asis)toast('한글 파일의 쪽 크기가 우리 PPT 크기라 쪽과 줄을 그대로 열었습니다 · '+P.length+'쪽 · '+LINES+'줄',6000);
@@ -3049,15 +3075,23 @@ try{const t=localStorage.getItem('prompterTheme');if(t)$('theme').value=t}catch(
 if(matchMedia('(max-width:700px)').matches&&$('theme').value==='cloud')$('theme').value='white';
 // 쪽 구성 템플릿 선택. 고른 값은 이 브라우저에 기억하고, 아래에 그 템플릿의 특징을 보여 준다
 const TEMPLATE_NOTES={
+  0:'사용자 설정 · 아래에서 고른 규칙으로 새 원고를 만듭니다.',
   1:'꽉 채움 · 쪽마다 줄을 빈 줄 없이 채우고 문단이 바로 이어집니다. >> 표시가 없고, 쪽 아래에 다음 쪽 첫 줄이 보여 이어짐을 알 수 있습니다. 원고의 쪽 나누기와 제목·본문 뒤 할렐루야는 새 쪽에서 시작합니다.',
   3:'새벽말씀 · 할렐루야부터 잠언 직전까지 설명을 문단 구분 없이 이어 채웁니다. 잠언 제목 또는 1번 목록부터 한 잠언마다 새 쪽에서 시작하고, 길면 다음 쪽으로 이어집니다. 잠언 제목이 없으면 1·2번 번호 목록으로 구분합니다.',
-  2:'문단별 쪽 · 문단 경계를 지켜 쪽을 나누고, 짧은 문단 둘이 딱 한 쪽이 되면 합칩니다. 글은 쪽 위에서부터 놓고 모자란 줄은 아래를 비우며, 문장이 이어지면 글 바로 아래에 >> 를 붙입니다. 짧은 문단은 2~3줄로 펼칩니다.'
+  2:'문단별 쪽 · 문단 경계를 지켜 쪽을 나누고, 짧은 문단 둘이 딱 한 쪽이 되면 합칩니다. 글은 쪽 위에서부터 놓고 모자란 줄은 아래를 비우며, 문장이 이어지면 글 바로 아래에 >> 를 붙입니다. 줄 나누기는 아래의 줄 채우기 설정을 따릅니다.'
 };
-function syncTemplateUI(n){const sel=$('pageTemplate');if(!sel)return;sel.value=String([2,3].includes(n)?n:1);$('templateNote').textContent=TEMPLATE_NOTES[sel.value]}
-try{const t=localStorage.getItem('prompterTemplate');if(['1','2','3'].includes(t))$('pageTemplate').value=t}catch(_){}
-$('pageTemplate').onchange=()=>syncTemplateUI(+$('pageTemplate').value);
+function syncTemplateUI(n){const sel=$('pageTemplate');if(!sel)return;sel.value=String([0,2,3].includes(n)?n:1);$('templateNote').textContent=TEMPLATE_NOTES[sel.value]}
+try{const t=localStorage.getItem('prompterTemplate');if(['0','1','2','3'].includes(t))$('pageTemplate').value=t}catch(_){}
+$('pageTemplate').onchange=()=>{const n=+$('pageTemplate').value;syncTemplateUI(n);if(n)writePageSettings(PromPageSettings.preset(n,chosenLines()));savePageDraft();};
 syncTemplateUI(+$('pageTemplate').value);
 try{const n=localStorage.getItem('prompterLines');['lines','lines2'].forEach(nm=>{const r=n&&document.querySelector('input[name='+nm+'][value="'+n+'"]');if(r)r.checked=true})}catch(_){}
+function readPageSettings(){return PromPageSettings.normalize({mode:$('pageBreakMode').value,wrap:$('lineFillMode').value,arrows:$('showContinuation').checked,gap:$('paragraphGap').checked,keepBreaks:$('keepPageBreaks').checked,mergeShort:$('mergeShortParagraphs').checked});}
+function writePageSettings(r){$('pageBreakMode').value=r.mode;$('lineFillMode').value=r.wrap;$('showContinuation').checked=r.arrows;$('paragraphGap').checked=r.gap;$('keepPageBreaks').checked=r.keepBreaks;$('mergeShortParagraphs').checked=r.mergeShort;$('mergeShortParagraphs').disabled=r.mode!=='paragraph';}
+function savePageDraft(){try{localStorage.setItem('promPageSettingsDraftV1',JSON.stringify({template:chosenTemplate(),lines:chosenMode(),settings:readPageSettings()}));}catch(_){}}
+writePageSettings(PromPageSettings.preset(chosenTemplate(),chosenLines()));
+try{const draft=JSON.parse(localStorage.getItem('promPageSettingsDraftV1'));const r=PromPageSettings.normalize(draft?.settings);if(r&&[0,1,2,3].includes(draft.template)){syncTemplateUI(draft.template);writePageSettings(r);if(['3','4','5','6','7'].includes(draft.lines)){const input=document.querySelector('input[name=lines][value="'+draft.lines+'"]');if(input)input.checked=true;}}}catch(_){}
+for(const id of ['pageBreakMode','lineFillMode','showContinuation','paragraphGap','keepPageBreaks','mergeShortParagraphs'])$(id).onchange=()=>{writePageSettings(readPageSettings());syncTemplateUI(0);savePageDraft();};
+document.querySelectorAll('input[name=lines]').forEach(r=>r.addEventListener('change',()=>{if(r.value==='3'){$('lineFillMode').value='fill';}else if(chosenTemplate()!==0){$('lineFillMode').value='meaning';}savePageDraft();}));
 $('theme').onchange=applyTheme;
 $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('이 브라우저에서는 메뉴에서 전체화면으로 열어 주세요.')}catch(_){toast('전체화면으로 바꾸지 못했습니다. 다시 눌러 주세요.')}};
 $('back').onclick=()=>{endEdit();stopMic();closePanel();tStop();$('fontPanel').classList.remove('open');$('view').style.display='none';$('setup').style.display='block'};
@@ -3108,11 +3142,11 @@ if(window.PRELOAD_PAGES)openPrompter(window.PRELOAD_PAGES);
 <script src="slide-layout.js?v=20261016-6"></script>
 <script src="smooth-scroll.js?v=20261017-line1"></script>
 <script src="scroll-view.js?v=20261203-pngutter1"></script>
-<script src="display-screens.js?v=20261023-local-output"></script><script src="prompter-font.js?v=20261103-bold2"></script><script src="workspace.js?v=20261204-rows34"></script>
+<script src="display-screens.js?v=20261023-local-output"></script><script src="prompter-font.js?v=20261103-bold2"></script><script src="workspace.js?v=20261204-settings1"></script>
 <script src="overview.js?v=20261203-startgrid1"></script>
 <script src="voice-lab.js?v=20261016-1"></script>
 <script src="extras.js?v=20261104-startup1"></script>
-<script src="ppt/drive-config.js?v=20261020-sync1"></script><script src="google-session.js?v=20261021-session1"></script><script src="prompter-pptx.js?v=20261031-hex1"></script><script src="prompter-hwpx.js?v=20261204-rows34"></script><script src="drive-sync.js?v=20261021-session1"></script>
+<script src="ppt/drive-config.js?v=20261020-sync1"></script><script src="google-session.js?v=20261021-session1"></script><script src="prompter-pptx.js?v=20261031-hex1"></script><script src="prompter-hwpx.js?v=20261204-settings1"></script><script src="drive-sync.js?v=20261021-session1"></script>
 
 <div data-prom-support class="prom-support-floating" aria-label="사용자 도움말"></div><script src="support.js?v=20261102-current-help1"></script></body>
 </html>

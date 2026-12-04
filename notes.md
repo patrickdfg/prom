@@ -35,3 +35,13 @@
 - 통과: JavaScript 문법 검사, manuscript_pagination(3·4·5·6·7), template2_layout(기존 5·6·7), dawn_template(3·4·5·6·7/모바일), page_template, save_hwpx_browser(3·4·5·6·7), three_four_rows_browser. 세 템플릿의 파일 입력·원문 보존·JSON 저장/열기·자동 복원, HWPX 생성/다시 읽기, 조작창과 전체화면 송출창의 일정한 글자 높이 및 100%/140% 줄 위치를 확인했다. 실제로 렌더한 3·4줄 템플릿2 화면과 송출 화면 캡처를 눈으로 확인했다.
 - 미검증: 첨부 사진은 메시지에 제공되지 않음. 실제 본당 거리·물리 프로젝터·마이크 및 한컴 프로그램 렌더링은 미검증.
 - 별도 관찰: 로컬 Chromium의 비전체화면 송출창에서는 기존 전체화면 버튼이 화면 조절 버튼과 겹쳤다. 이번 요청 범위 밖이라 수정하지 않았고 전체화면 전환 후 표시 조절을 검사했다.
+
+## 2026-12-04 — 템플릿을 배치 설정 묶음으로 연결
+- 요청: 템플릿 선택 시 관련 설정 자동 선택, 개별 변경 시 사용자 설정. 3줄은 가로 꽉 채움 기본. 기존 동작과 자료 보존을 검증한 뒤 배포.
+- 변경: 원고 배치 설정에 전체 연결/문단별 새 쪽/잠언만 새 쪽, 의미 우선/가로 꽉 채움, 이어짐 >>, 문단 사이 빈 줄, 원고 강제 쪽 나누기 유지, 짧은 문단 합치기를 추가했다. 문단 합치기는 문단별 모드에서만 활성화한다. 3줄 선택 및 3줄 상태의 템플릿 선택은 꽉 채움이 기본이며 직접 바꾼 선택은 기억한다.
+- 꽉 채움: 문장 끝을 이유로 짧게 자르지 않고 한 줄 폭 안에 단어를 최대한 넣는다. 단어 중간은 나누지 않고 원고에 직접 넣은 줄바꿈은 유지한다. 글자 높이·100/140% 줄 간격 처리는 이전 수정 그대로다.
+- 보존: 새 설정은 새 제작에만 적용한다. 실행 중 원고와 준비 화면의 설정 초안을 분리했다. JSON과 자동 저장에 pageSettings를 추가하고 HWPX는 content.hpf의 PROMPageSettings 메타데이터에 보관한다. 이전 파일은 설정이 없어도 기존 쪽·줄·색·표식을 그대로 복원한다. 원본 PPT 및 원본 크기 HWPX 열기도 유지한다.
+- 통과한 검사: JavaScript 문법; page_settings(설정별 경계/빈 줄/이어짐/번호/단어·직접 줄바꿈 보존); 기존 5·6·7줄 세 템플릿과 새 기본 설정의 표시 글자·강조색·쪽 구성 동일 비교; >> 토글 시 본문 쪽 경계 동일 비교; manuscript_pagination, template2_layout, dawn_template, speech_follow, optional_speech, local_slideshow_voice_button, workspace_startup.
+- Chromium 통과: page_settings_browser(PC/폰 설정 화면, 프리셋/사용자 변경/초안 기억, 실제 파일 입력, JSON 저장/열기·자동 복원, HWPX 사용자 설정·사용자 잠언 경계 왕복, 이전 저장 파일 보존, 모의 SpeechRecognition 시작→onresult→정지 및 커서 전진, 수동 이동, 영상 표식 위치); page_template; save_hwpx_browser; three_four_rows_browser(조작창과 전체화면 송출); slide_size_asis. PC/폰 설정 화면과 3줄 표시 화면 캡처를 직접 확인했다.
+- 변경 전부터 동일하게 실패한 별도 시험 3건: speech_match_handlers는 시험 컨텍스트의 sentenceOrderAllows 누락, video_voice는 PromOptionalSpeech 누락, speech_skip_ahead_browser는 기대하는 건너뛰기 위치를 찾지 못함. 이번 변경 전 파일을 주입해 같은 실패를 확인했으며 음성 엔진/보호 로직을 변경하지 않았다. 이들을 통과했다고 계산하지 않는다.
+- 미검증: 실제 마이크 음성 서비스, 실제 본당 거리·물리 듀얼 모니터·OBS, 한컴 프로그램의 HWPX 렌더링. 모의 인식과 로컬 브라우저 검사 결과를 현장 실사용 검증으로 간주하지 않는다.

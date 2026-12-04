@@ -8,7 +8,7 @@ const serialize=doc=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+n
 const all=(node,ns,name)=>Array.from(node.getElementsByTagNameNS(ns,name));
 const element=(doc,ns,name,attrs={})=>{const e=doc.createElementNS(ns,name);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
 const nextId=table=>Math.max(-1,...Array.from(table.children,e=>+e.getAttribute('id')))+1;
-async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Malgun Gothic',backgroundJpeg='',template=1}={}){
+async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Malgun Gothic',backgroundJpeg='',template=1,pageSettings=null}={}){
  const zip=await JSZip.loadAsync(TEMPLATE,{base64:true}),header=parse(await zip.file('Contents/header.xml').async('string')),section=parse(await zip.file('Contents/section0.xml').async('string'));
  const chars=all(header,HH,'charProperties')[0],paras=all(header,HH,'paraProperties')[0],styles=all(header,HH,'styles')[0],borders=all(header,HH,'borderFills')[0];
  const rows=Math.max(count,...pages.map(p=>p.length)),height=33449,width=59528,bottom=Math.round(height*(rows===7?.1339:rows===6?.0882:.0424)),margin=2835,pitch=Math.floor((height-margin-bottom)/rows),size=Math.round(3200*5/rows);
@@ -29,8 +29,9 @@ async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Ma
  paras.appendChild(para);
  const styleId=nextId(styles);styles.appendChild(element(header,HH,'hh:style',{id:styleId,type:'PARA',name:'PROM '+rows+'줄',engName:'PROM '+rows+' rows',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
  const startStyleId=nextId(styles);styles.appendChild(element(header,HH,'hh:style',{id:startStyleId,type:'PARA',name:'PROM paragraph start',engName:'PROM paragraph start',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
- if(template===2||template===3)styles.appendChild(element(header,HH,'hh:style',{id:nextId(styles),type:'PARA',name:'PROM template '+template,engName:'PROM template '+template,paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));      // 템플릿2(문단별 쪽)로 만든 원고 표시
- const dawnStyleId=nextId(styles);if(template===3)styles.appendChild(element(header,HH,'hh:style',{id:dawnStyleId,type:'PARA',name:'PROM dawn start',engName:'PROM dawn start',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
+ if(template===0||template===2||template===3)styles.appendChild(element(header,HH,'hh:style',{id:nextId(styles),type:'PARA',name:'PROM template '+template,engName:'PROM template '+template,paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));      // 템플릿2(문단별 쪽)로 만든 원고 표시
+ const settings=window.PromPageSettings?.normalize(pageSettings);
+ const dawnStyleId=nextId(styles);if(template===3||settings?.mode==='proverbs')styles.appendChild(element(header,HH,'hh:style',{id:dawnStyleId,type:'PARA',name:'PROM dawn start',engName:'PROM dawn start',paraPrIDRef:paraId,charPrIDRef:ids.k,nextStyleIDRef:styleId,langID:'1042',lockForm:'0'}));
  const border=borders.firstElementChild.cloneNode(true),borderId=nextId(borders);border.setAttribute('id',borderId);
  const fill=element(header,HC,'hc:fillBrush');
  if(backgroundJpeg){const brush=element(header,HC,'hc:imgBrush',{mode:'TOTAL'});brush.appendChild(element(header,HC,'hc:img',{binaryItemIDRef:'promBackground',bright:'0',contrast:'0',effect:'REAL_PIC',alpha:'0'}));fill.appendChild(brush);zip.file('BinData/prom-background.jpg',backgroundJpeg,{base64:true});}
@@ -43,7 +44,7 @@ async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Ma
  for(const pageFill of all(secPr,HP,'pageBorderFill')){pageFill.setAttribute('borderFillIDRef',borderId);const offset=all(pageFill,HP,'offset')[0];for(const side of ['left','right','top','bottom'])offset.setAttribute(side,'0');}
  section.documentElement.replaceChildren();let id=0;
  pages.forEach((page,pi)=>{for(let li=0;li<rows;li++){
-  const p=element(section,HP,'hp:p',{id:id++,paraPrIDRef:paraId,styleIDRef:template===3&&page[li]?.[0]?.dawnStart?dawnStyleId:page[li]?.[0]?.paragraphStart?startStyleId:styleId,pageBreak:pi>0&&li===0?'1':'0',columnBreak:'0',merged:'0'});
+  const p=element(section,HP,'hp:p',{id:id++,paraPrIDRef:paraId,styleIDRef:(template===3||settings?.mode==='proverbs')&&page[li]?.[0]?.dawnStart?dawnStyleId:page[li]?.[0]?.paragraphStart?startStyleId:styleId,pageBreak:pi>0&&li===0?'1':'0',columnBreak:'0',merged:'0'});
   if(pi===0&&li===0){const r=element(section,HP,'hp:run',{charPrIDRef:ids.k});r.append(secPr,colPr);p.appendChild(r);}
   const runs=(page[li]||[]).filter(r=>r&&r.t);
   for(const r of runs.length?runs:[{t:'',c:'k'}]){
@@ -52,6 +53,7 @@ async function create(pages,{count=5,dark=true,title='프롬프터',fontName='Ma
   section.documentElement.appendChild(p);
  }});
  const content=parse(await zip.file('Contents/content.hpf').async('string'));all(content,OPF,'title')[0].textContent=title;
+ if(settings){const meta=element(content,OPF,'opf:meta',{name:'PROMPageSettings'});meta.textContent=JSON.stringify(settings);all(content,OPF,'metadata')[0].appendChild(meta);}
  if(backgroundJpeg)all(content,OPF,'manifest')[0].appendChild(element(content,OPF,'opf:item',{id:'promBackground',href:'BinData/prom-background.jpg','media-type':'image/jpeg',isEmbeded:'1'}));
  for(const meta of all(content,OPF,'meta'))if(['CreatedDate','ModifiedDate'].includes(meta.getAttribute('name')))meta.textContent=new Date().toISOString();
  zip.file('Contents/header.xml',serialize(header));zip.file('Contents/section0.xml',serialize(section));zip.file('Contents/content.hpf',serialize(content));
@@ -103,8 +105,9 @@ async function read(zip,headerText){
   if(cur.length)out.push(cur);
   return out.length?out:[pg.slice(0,count)];
  };
+ let pageSettings=null;const packageFile=zip.file('Contents/content.hpf');if(packageFile){const packageDoc=parse(await packageFile.async('string')),meta=all(packageDoc,OPF,'meta').find(e=>e.getAttribute('name')==='PROMPageSettings');if(meta)try{pageSettings=window.PromPageSettings?.normalize(JSON.parse(meta.textContent))||null}catch(_){}}
  const fitted=pages.flatMap(fit);
- return {pages:fitted,bg,lines:count,dark,template:styles.some(s=>s.getAttribute('name')==='PROM template 3')?3:styles.some(s=>s.getAttribute('name')==='PROM template 2')?2:1};
+ return {pages:fitted,bg,lines:count,dark,pageSettings,template:styles.some(s=>s.getAttribute('name')==='PROM template 0')?0:styles.some(s=>s.getAttribute('name')==='PROM template 3')?3:styles.some(s=>s.getAttribute('name')==='PROM template 2')?2:1};
 }
 return {create,read};
 })();

@@ -10,7 +10,7 @@ const SAMPLE=['<2026년 10월 7일 수요말씀>','','이기는 자','본 문 :'
   await page.addInitScript(()=>window.showSaveFilePicker=undefined);
   await page.goto('http://localhost:8765/index.html',{waitUntil:'domcontentloaded'});
   // 시작 화면: 템플릿 선택과 특징 설명
-  assert.deepEqual(await page.locator('#pageTemplate option').allTextContents(),['템플릿1 · 꽉 채움','템플릿2 · 문단별 쪽','템플릿3 · 새벽(말씀연속 잠언각페이지)']);
+  assert.deepEqual(await page.locator('#pageTemplate option').allTextContents(),['템플릿1 · 꽉 채움','템플릿2 · 문단별 쪽','템플릿3 · 새벽(말씀연속 잠언각페이지)','사용자 설정']);
   assert.equal(await page.inputValue('#pageTemplate'),'1','기본은 템플릿1');
   const note1=await page.locator('#templateNote').textContent();assert(note1.includes('꽉 채움')&&note1.includes('>> 표시가 없고'),'템플릿1 설명');
   await page.selectOption('#pageTemplate','2');
@@ -57,4 +57,5 @@ const SAMPLE=['<2026년 10월 7일 수요말씀>','','이기는 자','본 문 :'
   assert.deepEqual(errors,[]);console.log('PASS page template select with feature notes, template1 fill/no >>, template2 blocks with >>, JSON save/open and HWPX round-trip keep the template');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
 
