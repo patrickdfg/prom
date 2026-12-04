@@ -152,16 +152,6 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
       <label class="sr-only" for="paste">설교 원고</label><textarea id="paste" placeholder="원고를 여기에 붙여 넣으세요.
 쪽을 직접 나누려면 --- 를 한 줄로 넣으세요."></textarea>
     </div>
-    <div class="mode-row"><label for="layoutMode">화면 구성</label><select id="layoutMode"><option value="desktop">PC · 큰 화면</option><option value="mobile">모바일 · 세로 화면</option></select></div>
-    <div class="mode-row"><label for="pageTemplate">쪽 구성</label><select id="pageTemplate" title="새로 만드는 프롬프터의 쪽을 나누는 방식입니다"><option value="1">템플릿1 · 꽉 채움</option><option value="2">템플릿2 · 문단별 쪽</option><option value="3">템플릿3 · 새벽(말씀연속 잠언각페이지)</option><option value="0">사용자 설정</option></select></div>
-    <div id="templateNote" aria-live="polite"></div>
-    <fieldset id="pageSettings"><legend>원고 배치 설정</legend>
-      <div class="mode-row"><label for="pageBreakMode">쪽 나누기</label><select id="pageBreakMode"><option value="continuous">전체 연결</option><option value="paragraph">문단별 새 쪽</option><option value="proverbs">잠언만 새 쪽</option></select></div>
-      <div class="mode-row"><label for="lineFillMode">줄 채우기</label><select id="lineFillMode"><option value="meaning">의미 우선</option><option value="fill">가로 꽉 채움</option></select></div>
-      <div class="row"><label><input id="showContinuation" type="checkbox"> 이어짐 &gt;&gt; 표시</label><label><input id="paragraphGap" type="checkbox"> 문단 사이 빈 줄</label><label><input id="keepPageBreaks" type="checkbox"> 원고의 강제 쪽 나누기 유지</label><label><input id="mergeShortParagraphs" type="checkbox"> 짧은 문단 합치기</label></div>
-      <p class="pagination-help">3줄은 가로 꽉 채움이 기본입니다. 단어 중간에서는 자르지 않고 직접 넣은 줄바꿈은 유지합니다. 새로 만드는 원고에 적용됩니다.</p>
-    </fieldset>
-    <div class="mode-row"><label for="fontPick">글꼴</label><select id="fontPick" title="새로 만드는 프롬프터의 본문 글꼴입니다. 이 PC에 설치된 글꼴만 표시됩니다."></select><label title="새로 만드는 프롬프터의 본문을 굵게 표시합니다"><input type="checkbox" id="fontPickBold" checked> 굵게</label></div>
     <div id="optrow"><div class="row" id="desktopLines"><b>한 화면 줄 수</b>
       <label><input type="radio" name="lines" value="3"> 3줄</label>
       <label><input type="radio" name="lines" value="4"> 4줄</label>
@@ -172,6 +162,16 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
       <label id="skipParenWrap" class="paren-opt" title="원고의 ( ) 또는 （ ） 안에 있는 글은 프롬프터에 넣지 않습니다. (요 3:16) 같은 성경 구절 표기는 남깁니다."><input type="checkbox" id="skipParen"> ( ) 안의 글은 프롬프터에 넣지 않기</label>
       <span id="optnote">PC는 줄 수가 적을수록 글자가 커집니다. 모바일은 화면 크기에 맞춥니다.</span>
     </div>
+    <div class="mode-row"><label for="pageTemplate">쪽 구성</label><select id="pageTemplate" title="새로 만드는 프롬프터의 쪽을 나누는 방식입니다"><option value="1">템플릿1 · 꽉 채움</option><option value="2">템플릿2 · 문단별 쪽</option><option value="3">템플릿3 · 새벽(말씀연속 잠언각페이지)</option><option value="0">사용자 설정</option></select></div>
+    <div id="templateNote" aria-live="polite"></div>
+    <fieldset id="pageSettings"><legend>원고 배치 설정</legend>
+      <div class="mode-row"><label for="pageBreakMode">쪽 나누기</label><select id="pageBreakMode"><option value="continuous">전체 연결</option><option value="paragraph">문단별 새 쪽</option><option value="proverbs">잠언만 새 쪽</option></select></div>
+      <div class="mode-row"><label for="lineFillMode">줄 채우기</label><select id="lineFillMode"><option value="meaning">의미 우선</option><option value="fill">가로 꽉 채움</option></select></div>
+      <div class="row"><label><input id="showContinuation" type="checkbox"> 이어짐 &gt;&gt; 표시</label><label><input id="paragraphGap" type="checkbox"> 문단 사이 빈 줄</label><label><input id="keepPageBreaks" type="checkbox"> 원고의 강제 쪽 나누기 유지</label><label><input id="mergeShortParagraphs" type="checkbox"> 짧은 문단 합치기</label></div>
+      <p class="pagination-help">3줄은 가로 꽉 채움이 기본입니다. 단어 중간에서는 자르지 않고 직접 넣은 줄바꿈은 유지합니다. 새로 만드는 원고에 적용됩니다.</p>
+    </fieldset>
+    <div class="mode-row"><label for="fontPick">글꼴</label><select id="fontPick" title="새로 만드는 프롬프터의 본문 글꼴입니다. 이 PC에 설치된 글꼴만 표시됩니다."></select><label title="새로 만드는 프롬프터의 본문을 굵게 표시합니다"><input type="checkbox" id="fontPickBold" checked> 굵게</label></div>
+    <div class="mode-row"><label for="layoutMode">화면 구성</label><select id="layoutMode"><option value="desktop">PC · 큰 화면</option><option value="mobile">모바일 · 세로 화면</option></select></div>
     <div class="row startrow"><span id="fname">원고를 고른 뒤 시작하세요.</span><button class="btn" id="start" disabled>프롬프터 시작 →</button></div>
     <button id="usePaste" hidden>붙여 넣은 글로 시작</button>
   </section>

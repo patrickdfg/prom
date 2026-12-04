@@ -45,3 +45,8 @@
 - Chromium 통과: page_settings_browser(PC/폰 설정 화면, 프리셋/사용자 변경/초안 기억, 실제 파일 입력, JSON 저장/열기·자동 복원, HWPX 사용자 설정·사용자 잠언 경계 왕복, 이전 저장 파일 보존, 모의 SpeechRecognition 시작→onresult→정지 및 커서 전진, 수동 이동, 영상 표식 위치); page_template; save_hwpx_browser; three_four_rows_browser(조작창과 전체화면 송출); slide_size_asis. PC/폰 설정 화면과 3줄 표시 화면 캡처를 직접 확인했다.
 - 변경 전부터 동일하게 실패한 별도 시험 3건: speech_match_handlers는 시험 컨텍스트의 sentenceOrderAllows 누락, video_voice는 PromOptionalSpeech 누락, speech_skip_ahead_browser는 기대하는 건너뛰기 위치를 찾지 못함. 이번 변경 전 파일을 주입해 같은 실패를 확인했으며 음성 엔진/보호 로직을 변경하지 않았다. 이들을 통과했다고 계산하지 않는다.
 - 미검증: 실제 마이크 음성 서비스, 실제 본당 거리·물리 듀얼 모니터·OBS, 한컴 프로그램의 HWPX 렌더링. 모의 인식과 로컬 브라우저 검사 결과를 현장 실사용 검증으로 간주하지 않는다.
+
+## 2026-12-04 — 준비 화면 설정 순서 변경
+- 요청: 한 화면 줄 수는 설정 맨 위, 화면 구성은 설정 맨 아래로 이동.
+- 수정: index.html에서 기존 줄 수 영역을 쪽 구성 위로 옮기고 화면 구성은 글꼴 아래·시작 버튼 위로 옮겼다. 기존 요소 ID·선택값·입력 영역의 구조는 유지했다.
+- 검증 통과: 수정 전후 모든 script 태그가 바이트 단위로 동일함. 인라인 JavaScript 문법 검사. 로컬 Chromium의 PC(1600×1000)·휴대폰(390×844) 표시 순서, 기존 줄 수 선택지, 3줄 가로 꽉 채움 기본값, 템플릿 선택 및 PC/모바일 전환. 화면 캡처를 직접 확인했다. 음성/송출 로직은 수정하지 않았다.
