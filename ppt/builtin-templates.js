@@ -119,6 +119,27 @@ async function seed(){
         });
         have=next;
       }
+      // 새벽 하단 자막·잠언 글자색을 검정으로 바꾼다. 예전에 배포된 모양과 한 글자도 다르지 않은(고치지 않은) 레이아웃만 새 것으로 바꾸고, 사용자가 고친 것은 그대로 둔다.
+      if(have&&t.id==='builtin-dawn'&&!have.dawnTextColorVersion){
+        const res=await fetch(new URL(t.file+'?v='+t.version,base));
+        if(!res.ok)throw Error('dawn text color update unavailable');
+        const published=await res.json(),next=structuredClone(have),hashes={"caption":"168620b77f3441f77627ac9f6a4978df000696065d4f6194b507025efbbd1360","proverb":"24c120925fa7dffe45744e9299d90e93d8a0aaaf27222442c2aebbc589681589"};
+        for(const [key,expected] of Object.entries(hashes)){
+          const layout=next.design?.layouts?.[key];
+          if(!layout||next.design.layoutMasters?.[key]||next.design.layoutMasters?.['generated:'+key])continue;
+          const plain=structuredClone(layout);delete plain.layoutName;
+          const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(plain)));
+          const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+          if(hash===expected)next.design.layouts[key]=structuredClone(published.design.layouts[key]);
+        }
+        next.dawnTextColorVersion=1;next.builtinVersion=t.version;
+        await new Promise((ok,no)=>{
+          const tx=d.transaction('templates','readwrite'),store=tx.objectStore('templates'),backup=structuredClone(have);
+          backup.id='__prom-template-backup__:builtin-dawn:textcolor-v5:'+crypto.randomUUID();backup.backupOf=have.id;backup.backupAt=Date.now();
+          store.put(backup);store.put(next);tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error);
+        });
+        have=next;
+      }
       // Never replace an existing browser template, even after a built-in version bump.
       // Custom artwork may have been saved without the edited flag.
       // Spirit v7 is an explicitly published master: all users receive it.

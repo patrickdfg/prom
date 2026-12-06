@@ -23,8 +23,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual(behavior,{results:['word','wordGod','wordSon','wordSpirit','wordGod','word','wordGod'],numbered:['proverb','proverb'],saved:'explicit'});
   // Recreate the old shipped word/God layouts from their unchanged proverb scene.
   const old=structuredClone(fresh);delete old.dawnRolesVersion;delete old.design.speakerInference;old.builtinVersion=4;
-  old.design.layouts.word=structuredClone(old.design.layouts.proverb);old.design.layouts.word.layoutName='말씀';
-  old.design.layouts.wordGod=clean(old.design.layouts.proverb);const b=old.design.layouts.wordGod.shapes[1];b.x=25.50005249343832;b.y=2.7690288713910762;b.paragraphs[0].defaultSize=48;
+  // 예전에 배포된 잠언 장면은 글자색이 #335B74 였다(지금은 검정). 옛 word·wordGod 는 그 장면의 복사본이므로 글자색을 예전 값으로 되돌려 만든다.
+  const legacyColor=layout=>{const walk=o=>{if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){if(o.color==='#000000'&&'text' in o)o.color='#335B74';Object.values(o).forEach(walk)}};walk(layout);return layout};
+  old.design.layouts.word=legacyColor(structuredClone(old.design.layouts.proverb));old.design.layouts.word.layoutName='말씀';
+  old.design.layouts.wordGod=legacyColor(clean(old.design.layouts.proverb));const b=old.design.layouts.wordGod.shapes[1];b.x=25.50005249343832;b.y=2.7690288713910762;b.paragraphs[0].defaultSize=48;
   old.design.layouts.wordSon.background='#abcdef';old.edited=false;
   // Optional full historic fixture also exercises the original Son layout migration.
   if(process.env.DAWN_LEGACY_FIXTURE){const legacy=JSON.parse(fs.readFileSync(process.env.DAWN_LEGACY_FIXTURE));old.design.layouts.wordSon=legacy.design.layouts.wordSon;}
