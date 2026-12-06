@@ -122,7 +122,14 @@ function automatic(project){
   let at=start;for(const run of runs){if(!run.layout){if(norm(run.text))speaker=contextSpeaker(run.text);at+=norm(run.text).length;current=null;continue;}if(current?.layout!==run.layout)current=null;if(!current){current={layout:run.layout,group,speaker,chars:[]};blocks.push(current);}for(const ch of run.text||''){const n=norm(ch).length;current.chars.push({ch,red:run.red,start:at,end:at+n});at+=n;}}
   if(current){current.chars.push({ch:'\n',red:false,start:at,end:at});if(current.layout==='word')speaker=speakerCues(row.text).at(-1)?.layout||speaker;}
  }
- const colored=blocks.filter(b=>b.chars.some(c=>norm(c.ch))&&outsideNumbered(b.chars.find(c=>c.end>c.start)?.start??-1,[...b.chars].reverse().find(c=>c.end>c.start)?.end??-1));
+ // 줄 끝까지 파랗고 바로 다음 줄도 파란 줄로 시작하면, 문단이 달라도 한 자막으로 묶는다(두 줄씩). 사이에 검은 글자가 끼면 묶지 않는다
+ const bundled=[];
+ for(const b of blocks){
+  const prev=bundled.at(-1),first=b.chars.find(c=>c.end>c.start)?.start,tail=prev?.chars.at(-1);
+  if(prev&&prev.layout==='caption'&&b.layout==='caption'&&prev.speaker===b.speaker&&tail?.ch==='\n'&&Number.isFinite(first)&&first===tail.start)prev.chars.push(...b.chars);
+  else bundled.push(b);
+ }
+ const colored=bundled.filter(b=>b.chars.some(c=>norm(c.ch))&&outsideNumbered(b.chars.find(c=>c.end>c.start)?.start??-1,[...b.chars].reverse().find(c=>c.end>c.start)?.end??-1));
  const merged=[...colored,...numberedBlocks].sort((a,b)=>(a.chars.find(c=>c.end>c.start)?.start??0)-(b.chars.find(c=>c.end>c.start)?.start??0));
  return {kind:numberedBlocks.length?'mixed':'highlighted',label:numberedBlocks.length?'색상 자막 및 순차 번호 잠언':'색상 표시 구간',blocks:merged};
 }

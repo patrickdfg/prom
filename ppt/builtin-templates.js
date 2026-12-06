@@ -5,7 +5,7 @@ window.PromBuiltinTemplates=(()=>{
 const LIST=[
   {id:'builtin-sunday',file:'sunday.json',version:1},
   {id:'builtin-sunday-worship',file:'sunday.json',version:1,transform:'sunday-worship'},
-  {id:'builtin-dawn',file:'dawn.json',version:5},
+  {id:'builtin-dawn',file:'dawn.json',version:6},
   {id:'builtin-spirit-word',file:'spirit-word.json',version:7},
 ];
 const KEY='promBuiltinTemplates',DB='prom-ppt-generation-templates';
