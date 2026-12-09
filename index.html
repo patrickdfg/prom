@@ -126,7 +126,7 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
 #toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;
   padding:8px 14px;border-radius:8px;font-size:15px;display:none}
 </style>
-<link rel="stylesheet" href="workspace.css?v=20261209-startsave1">
+<link rel="stylesheet" href="workspace.css?v=20261209-starticons2">
 <link rel="stylesheet" href="extras.css?v=20261017-follow3">
 <style>.app-switch{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex-shrink:0;padding:8px 12px;border:1px solid #506a88;border-radius:8px;background:#20344c;color:#d6f5ec!important;font:600 12px/1.4 sans-serif;text-decoration:none;pointer-events:auto}.app-switch:hover{background:#2b4963}.app-switch:focus-visible{outline:3px solid #5de2ca;outline-offset:2px}</style>
 <link rel="stylesheet" href="display-screens.css?v=20261017-screen1">
@@ -172,7 +172,11 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
     </fieldset>
     <div class="mode-row"><label for="fontPick">글꼴</label><select id="fontPick" title="새로 만드는 프롬프터의 본문 글꼴입니다. 이 PC에 설치된 글꼴만 표시됩니다."></select><label title="새로 만드는 프롬프터의 본문을 굵게 표시합니다"><input type="checkbox" id="fontPickBold" checked> 굵게</label></div>
     <div class="mode-row"><label for="layoutMode">화면 구성</label><select id="layoutMode"><option value="desktop">PC · 큰 화면</option><option value="mobile">모바일 · 세로 화면</option></select></div>
-    <div class="row startrow"><span id="fname">원고를 고른 뒤 시작하세요.</span><div class="start-actions"><button class="btn" id="start" disabled>프롬프터 시작 →</button><button class="btn" id="setupSaveHwpx" disabled title="선택한 원고와 배치 설정을 한글 문서로 저장합니다">HWPX로 저장</button><button class="btn" id="setupSavePptx" disabled title="선택한 원고를 쪽마다 한 장인 PowerPoint 파일로 저장합니다">PPTX로 저장</button></div></div>
+    <div class="row startrow"><span id="fname">원고를 고른 뒤 시작하세요.</span><div class="start-actions">
+      <button class="btn ghost format-save" id="setupSaveHwpx" disabled aria-label="한글 문서 HWPX로 저장" title="선택한 원고와 배치 설정을 한글 문서(HWPX)로 저장합니다"><svg viewBox="0 0 32 36" aria-hidden="true" focusable="false"><path d="M6 1h15l8 8v24a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="#eaf5ff" stroke="#438ee1" stroke-width="1.5"/><path d="M21 1v8h8" fill="#b9dcff" stroke="#438ee1" stroke-width="1.5"/><rect x="1" y="12" width="24" height="20" rx="3" fill="#1672d4"/><text x="13" y="27" text-anchor="middle" fill="white" font-family="Malgun Gothic, sans-serif" font-size="16" font-weight="700">한</text></svg><span class="setup-save-label">한글 저장</span></button>
+      <button class="btn ghost format-save" id="setupSavePptx" disabled aria-label="PowerPoint PPTX로 저장" title="선택한 원고를 쪽마다 한 장인 PowerPoint 파일(PPTX)로 저장합니다"><svg viewBox="0 0 32 36" aria-hidden="true" focusable="false"><rect x="7" y="5" width="24" height="27" rx="3" fill="#f5a285"/><path d="M21 10a8 8 0 0 1 8 8h-8Z" fill="#fff0e8"/><path d="M19 12a8 8 0 1 0 8 8h-8Z" fill="#e36b3f"/><rect x="1" y="9" width="20" height="22" rx="3" fill="#bd4125"/><text x="11" y="25" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="17" font-weight="700">P</text></svg><span class="setup-save-label">PPT 저장</span></button>
+      <button class="btn primary" id="start" disabled>프롬프터 시작 →</button>
+    </div></div>
     <button id="usePaste" hidden>붙여 넣은 글로 시작</button>
   </section>
   <section class="drive-row" aria-label="구글 드라이브 원고"><div class="drive-head"><button class="btn" id="driveLogin" type="button">구글 로그인</button><button class="btn" id="driveRefresh" type="button" hidden>목록 새로고침</button><span id="driveState" role="status"></span></div><div id="driveFiles" hidden></div></section>
@@ -3147,7 +3151,7 @@ if(window.PRELOAD_PAGES)openPrompter(window.PRELOAD_PAGES);
 <script src="smooth-scroll.js?v=20261017-line1"></script>
 <script src="scroll-view.js?v=20261203-pngutter1"></script>
 <script src="display-screens.js?v=20261023-local-output"></script><script src="prompter-font.js?v=20261103-bold2"></script><script src="workspace.js?v=20261204-settings1"></script>
-<script src="setup-export.js?v=20261209-startsave1"></script>
+<script src="setup-export.js?v=20261209-starticons2"></script>
 <script src="overview.js?v=20261203-startgrid1"></script>
 <script src="voice-lab.js?v=20261016-1"></script>
 <script src="extras.js?v=20261104-startup1"></script>

@@ -34,11 +34,11 @@ function prepare(){
 }
 async function save(kind){
  if(busy||$('start').disabled)return;
- const button=kind==='hwpx'?hwpx:pptx,label=button.textContent;
- busy=true;sync();button.textContent='저장 중…';button.setAttribute('aria-busy','true');
+ const button=kind==='hwpx'?hwpx:pptx,labelNode=button.querySelector('.setup-save-label')||button,label=labelNode.textContent;
+ busy=true;sync();labelNode.textContent='저장 중…';button.setAttribute('aria-busy','true');
  try{const prepared=prepare();if(kind==='hwpx')await saveHwpx(undefined,prepared);else await savePptx(prepared);}
  catch(e){toast('파일 저장에 실패했습니다: '+(e.message||e),6000);}
- finally{busy=false;button.textContent=label;button.removeAttribute('aria-busy');sync();}
+ finally{busy=false;labelNode.textContent=label;button.removeAttribute('aria-busy');sync();}
 }
 hwpx.onclick=()=>save('hwpx');pptx.onclick=()=>save('pptx');
 })();
