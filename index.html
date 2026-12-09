@@ -126,7 +126,7 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
 #toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;
   padding:8px 14px;border-radius:8px;font-size:15px;display:none}
 </style>
-<link rel="stylesheet" href="workspace.css?v=20261203-pnleft2">
+<link rel="stylesheet" href="workspace.css?v=20261209-startsave1">
 <link rel="stylesheet" href="extras.css?v=20261017-follow3">
 <style>.app-switch{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex-shrink:0;padding:8px 12px;border:1px solid #506a88;border-radius:8px;background:#20344c;color:#d6f5ec!important;font:600 12px/1.4 sans-serif;text-decoration:none;pointer-events:auto}.app-switch:hover{background:#2b4963}.app-switch:focus-visible{outline:3px solid #5de2ca;outline-offset:2px}</style>
 <link rel="stylesheet" href="display-screens.css?v=20261017-screen1">
@@ -172,7 +172,7 @@ textarea{width:100%;height:160px;margin-top:14px;background:var(--panel);color:v
     </fieldset>
     <div class="mode-row"><label for="fontPick">글꼴</label><select id="fontPick" title="새로 만드는 프롬프터의 본문 글꼴입니다. 이 PC에 설치된 글꼴만 표시됩니다."></select><label title="새로 만드는 프롬프터의 본문을 굵게 표시합니다"><input type="checkbox" id="fontPickBold" checked> 굵게</label></div>
     <div class="mode-row"><label for="layoutMode">화면 구성</label><select id="layoutMode"><option value="desktop">PC · 큰 화면</option><option value="mobile">모바일 · 세로 화면</option></select></div>
-    <div class="row startrow"><span id="fname">원고를 고른 뒤 시작하세요.</span><button class="btn" id="start" disabled>프롬프터 시작 →</button></div>
+    <div class="row startrow"><span id="fname">원고를 고른 뒤 시작하세요.</span><div class="start-actions"><button class="btn" id="start" disabled>프롬프터 시작 →</button><button class="btn" id="setupSaveHwpx" disabled title="선택한 원고와 배치 설정을 한글 문서로 저장합니다">HWPX로 저장</button><button class="btn" id="setupSavePptx" disabled title="선택한 원고를 쪽마다 한 장인 PowerPoint 파일로 저장합니다">PPTX로 저장</button></div></div>
     <button id="usePaste" hidden>붙여 넣은 글로 시작</button>
   </section>
   <section class="drive-row" aria-label="구글 드라이브 원고"><div class="drive-head"><button class="btn" id="driveLogin" type="button">구글 로그인</button><button class="btn" id="driveRefresh" type="button" hidden>목록 새로고침</button><span id="driveState" role="status"></span></div><div id="driveFiles" hidden></div></section>
@@ -1412,14 +1412,16 @@ function startWith(pages,bg,original=null){
   const mode=chosenMode(); try{localStorage.setItem('prompterLines',mode)}catch(_){}
   setMode(mode==='m'); const n=chosenLines();
   LINES=n;
-  if((pageTemplate===3||pageRules)&&!pages.ms&&!pages.lines){const out=buildPrompter(pagesToMs(pages),n);if(out.length){openPrompter(out,bg);return}}
-  if(MOBILE&&!pages.ms){const out=buildPrompter(pagesToMs(pages),n); if(out.length){openPrompter(out,bg);return}}
-  if(pages.lines&&!MOBILE){openPrompter(paginateLines(pages.lines,n),bg);return}          // 덩어리 정보가 있는 프롬프터 대본
-  if(pages.ms){
-    const out=buildPrompter(pages.ms,n);
-    if(out.length){openPrompter(out,bg);toast('프롬프터 규칙으로 '+(MOBILE?'모바일 ':'')+n+'줄 '+P.length+'쪽을 만들었습니다.',6000);return}
-  }
-  openPrompter(reflow(pages,n),bg);
+  openPrompter(prepareStartPages(pages,n),bg);
+  if(pages.ms)toast('프롬프터 규칙으로 '+(MOBILE?'모바일 ':'')+n+'줄 '+P.length+'쪽을 만들었습니다.',6000);
+}
+// 시작과 첫 화면 저장에서 같은 쪽 나누기를 사용한다. 원고를 열거나 저장하지 않는다.
+function prepareStartPages(pages,n){
+  if((pageTemplate===3||pageRules)&&!pages.ms&&!pages.lines){const out=buildPrompter(pagesToMs(pages),n);if(out.length)return out;}
+  if(MOBILE&&!pages.ms){const out=buildPrompter(pagesToMs(pages),n);if(out.length)return out;}
+  if(pages.lines&&!MOBILE)return paginateLines(pages.lines,n);
+  if(pages.ms){const out=buildPrompter(pages.ms,n);if(out.length)return out;}
+  return reflow(pages,n);
 }
 /* ---------- 화면에서 바로 고치기 ---------- */
 // Enter=줄 나누기, Backspace=한 글자 지우기·줄 맨 앞이면 윗줄과 합치기(워드와 같음), Ctrl+Enter=그 자리부터 다음 쪽, Esc=편집 끝
@@ -2125,9 +2127,9 @@ $('save').onclick=()=>{$('saveDialog').showModal();showBar();};
 $('saveDialog').addEventListener('keydown',e=>e.stopPropagation());
 $('saveProject').onclick=()=>{$('saveDialog').close();savePages();};
 // 원고를 쪽마다 슬라이드 한 장인 PPTX로 저장한다 (지금 배경: 검정이면 검정 바탕·흰 글씨)
-async function currentPptBackgroundJpeg(){
+async function currentPptBackgroundJpeg(source){
   const raw=$('page').style.backgroundImage;
-  const url=/^url\(["']?(.+?)["']?\)$/.exec(raw)?.[1]||BG_DEFAULT;
+  const url=source||/^url\(["']?(.+?)["']?\)$/.exec(raw)?.[1]||BG_DEFAULT;
   const img=await new Promise((resolve,reject)=>{
     const i=new Image();
     i.onload=()=>resolve(i);
@@ -2142,15 +2144,16 @@ async function currentPptBackgroundJpeg(){
   ctx.drawImage(img,(1920-w)/2,(1080-h)/2,w,h);
   return canvas.toDataURL('image/jpeg',.92).split(',')[1];
 }
-async function savePptx(){
-  if(!P.length)return;
+async function savePptx(prepared){
+  if(!prepared&&!P.length)return;
   try{
     // 쪽이 이어질 때 붙는 >> 표시도 그대로 넣는다
-    const pages=snapshotPages().map(pg=>pg.map(l=>l.filter(r=>r&&r.t)));
-    const backgroundJpeg=$('theme').value==='cloud'?await currentPptBackgroundJpeg():'';
-    const fontName=$('page').classList.contains('fallback')?'Malgun Gothic':'HY견고딕';
-    const blob=await PromPptx.create(pages,{count:LINES,dark:$('theme').value==='dark',title:baseName,backgroundJpeg,fontName});
-    const name=baseName+'_프롬프터.pptx';
+    const pages=(prepared?.pages||snapshotPages()).map(pg=>pg.map(l=>l.filter(r=>r&&r.t)));
+    const theme=prepared?.theme||$('theme').value,title=prepared?.title||baseName;
+    const backgroundJpeg=theme==='cloud'?await currentPptBackgroundJpeg(prepared?prepared.bg||BG_DEFAULT:undefined):'';
+    const fontName=prepared?.fontName||($('page').classList.contains('fallback')?'Malgun Gothic':'HY견고딕');
+    const blob=await PromPptx.create(pages,{count:prepared?.count||LINES,dark:theme==='dark',title,backgroundJpeg,fontName});
+    const name=title+'_프롬프터.pptx';
     if(window.showSaveFilePicker){
       try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'PowerPoint',accept:{'application/vnd.openxmlformats-officedocument.presentationml.presentation':['.pptx']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('PPT로 저장했습니다 · '+h.name+' · '+pages.length+'장',6000);return;}
       catch(e){if(e&&e.name==='AbortError')return;}
@@ -2160,12 +2163,13 @@ async function savePptx(){
   }catch(e){toast('PPT 저장에 실패했습니다: '+(e.message||e),6000);}
 }
 $('savePptx').onclick=()=>{$('saveDialog').close();savePptx();};
-async function saveHwpx(editedPages){
-  if(!P.length)return;
+async function saveHwpx(editedPages,prepared){
+  if(!prepared&&!P.length)return;
   try{
-    const pages=editedPages||snapshotPages(),fontName=$('page').classList.contains('fallback')?'Malgun Gothic':'HY견고딕';
-    const backgroundJpeg=$('theme').value==='cloud'?await currentPptBackgroundJpeg():'';
-    const blob=await PromHwpx.create(pages,{count:LINES,dark:$('theme').value==='dark',title:baseName,fontName,backgroundJpeg,template:pageTemplate,pageSettings:pageRules}),name=baseName+'_프롬프터.hwpx';
+    const pages=prepared?.pages||editedPages||snapshotPages(),fontName=prepared?.fontName||($('page').classList.contains('fallback')?'Malgun Gothic':'HY견고딕');
+    const theme=prepared?.theme||$('theme').value,title=prepared?.title||baseName;
+    const backgroundJpeg=theme==='cloud'?await currentPptBackgroundJpeg(prepared?prepared.bg||BG_DEFAULT:undefined):'';
+    const blob=await PromHwpx.create(pages,{count:prepared?.count||LINES,dark:theme==='dark',title,fontName,backgroundJpeg,template:prepared?prepared.template:pageTemplate,pageSettings:prepared?prepared.pageSettings:pageRules}),name=title+'_프롬프터.hwpx';
     if(window.showSaveFilePicker){
       try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'한글 문서',accept:{'application/hwp+zip':['.hwpx']}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('HWPX로 저장했습니다 · '+h.name+' · '+pages.length+'쪽',6000);return true;}
       catch(e){if(e&&e.name==='AbortError')return;}
@@ -3143,6 +3147,7 @@ if(window.PRELOAD_PAGES)openPrompter(window.PRELOAD_PAGES);
 <script src="smooth-scroll.js?v=20261017-line1"></script>
 <script src="scroll-view.js?v=20261203-pngutter1"></script>
 <script src="display-screens.js?v=20261023-local-output"></script><script src="prompter-font.js?v=20261103-bold2"></script><script src="workspace.js?v=20261204-settings1"></script>
+<script src="setup-export.js?v=20261209-startsave1"></script>
 <script src="overview.js?v=20261203-startgrid1"></script>
 <script src="voice-lab.js?v=20261016-1"></script>
 <script src="extras.js?v=20261104-startup1"></script>

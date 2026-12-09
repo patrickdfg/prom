@@ -31,7 +31,10 @@ button:hover{filter:brightness(1.12)}
 #optnote{display:block;width:100%;color:var(--muted);font-size:12px}
 #templateNote{display:block;width:100%;color:var(--muted);font-size:12px;line-height:1.55;margin:-6px 0 4px}
 .paren-opt{display:block;width:100%;font-size:13px;margin:4px 0}
-.startrow{align-items:center;border-top:1px solid var(--line);padding-top:18px}
+.startrow{align-items:center;border-top:1px solid var(--line);padding-top:18px;flex-wrap:wrap}
+.start-actions{display:flex;flex-wrap:wrap;gap:8px}
+.start-actions .btn{white-space:nowrap;padding:13px 16px}
+#setupSaveHwpx,#setupSavePptx{background:var(--panel,#202c3b);color:var(--text,#fff);border:1px solid var(--line)}
 #fname{font-size:13px;color:var(--muted);flex:1;min-width:150px}
 #start{min-width:160px}
 .setup-footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:20px}
