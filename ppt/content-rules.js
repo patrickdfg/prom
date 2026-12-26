@@ -57,7 +57,7 @@ function numbered(project){
   if(/^(?:20\d{2}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*(?:[월화수목금토일]요일\s*)?)?(?:새벽\s*)?잠언\s*(?:말씀|항목)?$/.test(heading)){excluded=false;current=null;explicitProverb=true;continue;}
   if(/^\s*[<〈\[【][^>〉\]】]+[>〉\]】]\s*$/.test(value)){explicitProverb=false;current=null;}
   const number=itemNumber(value);
-  if(number&&!excluded){current={layout:'proverb',chars:[],paragraph:row.paragraph,source:row.source,explicitProverb};out.push(current);}
+  if(number&&!excluded){current={layout:'proverb',runs:row.runs,chars:[],paragraph:row.paragraph,source:row.source,explicitProverb};out.push(current);}
   else if(!current||!explicitProverb&&(row.paragraph==null||row.paragraph!==current.paragraph&&!numberedContinuation(current,row))||row.source!==current.source||/^\s*(?:할렐루야|아멘[.!！]?\s*$|마무리|마지막으로|오늘은 여기|이상으로|기도[\s:：]|찬양[\s:：])/.test(value)){current=null;continue;}
   if(!current)continue;
   current.paragraph=row.paragraph;
@@ -92,7 +92,10 @@ function automatic(project){
  const inputRows=project.richLines?.length===project.lines.length?project.richLines:project.lines.map(text=>({text}));
  const sources=[];for(const row of inputRows){let part=sources.at(-1);if(!part||part.source!==row.source){part={source:row.source,rows:[]};sources.push(part);}part.rows.push(row);}
  if(sources.length>1){let offset=0;const blocks=[],kinds=new Set();for(const part of sources){const result=automatic({lines:part.rows.map(r=>r.text),richLines:part.rows});kinds.add(result.kind);for(const b of result.blocks)blocks.push({...b,chars:b.chars.map(c=>({...c,start:c.start+offset,end:c.end+offset}))});offset+=part.rows.reduce((n,r)=>n+norm(r.text).length,0);}const kind=kinds.size===1?[...kinds][0]:'mixed';return {kind,label:kind==='numbered'?'번호 항목':kind==='highlighted'?'색상 표시 구간':kind==='unmarked'?'자막 표시 없음':'각 원고의 자막 구간',blocks};}
- const numberedBlocks=sequentialProverbs(numbered(project));
+ const shade=hex=>{const h=String(hex||'').replace('#','');if(!/^[a-f\d]{6}$/i.test(h))return '';const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return b>90&&b>r*1.3&&b>g*1.15?'caption':g>65&&g>r*1.25&&g>b*1.15?'word':r>130&&r>g*1.5&&r>b*1.5?'red':'';};
+ // 새벽 잠언은 「1.」로 시작하므로 색과 관계없이 전체 화면이다. 「1)」처럼 다른 번호가 붙은 파란 글씨는 하단 자막이다
+ const blueItem=runs=>{const types=(runs||[]).filter(r=>norm(r.text).replace(/\d/g,'')).map(r=>shade(r.hex));return types.includes('caption')&&types.every(t=>t==='caption'||t==='red');};
+ const numberedBlocks=sequentialProverbs(numbered(project)).filter(b=>b.explicitProverb||/^\s*\d{1,3}\s*\./.test(b.chars.map(c=>c.ch).join('').normalize('NFKC'))||!blueItem(b.runs));
  const numberedRanges=[];
  if(numberedBlocks.length){
   let group=null;
@@ -111,7 +114,6 @@ function automatic(project){
   const cue=/^\s*(?:[<〈\[【]\s*(?:영상|사진|동영상|찬양|기도|묵도)\s*\d*\s*[>〉\]】]|할렐루야[.!！]?\s*$|아멘[.!！]?\s*$|(?:20\d{2}).*(?:말씀|예배)|(?:본\s*문|제목|주제)\s*[:：])/;
   if(!excluded&&offset>bodyStart&&norm(value)&&!cue.test(value))eligible.push({row,start,end:offset});
  }
- const shade=hex=>{const h=String(hex||'').replace('#','');if(!/^[a-f\d]{6}$/i.test(h))return '';const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return b>90&&b>r*1.3&&b>g*1.15?'caption':g>65&&g>r*1.25&&g>b*1.15?'word':r>130&&r>g*1.5&&r>b*1.5?'red':'';};
  const highlighted=eligible.some(({row})=>(row.runs||[]).some(r=>['caption','word'].includes(shade(r.hex))&&norm(r.text)));
  if(!highlighted)return numberedBlocks.length?{kind:'numbered',label:'번호 항목',blocks:numberedBlocks}:{kind:'unmarked',label:'자막 표시 없음',blocks:[]};
  const blocks=[];let current=null,speaker='',previousEnd=-1;
@@ -126,7 +128,7 @@ function automatic(project){
  const bundled=[];
  for(const b of blocks){
   const prev=bundled.at(-1),first=b.chars.find(c=>c.end>c.start)?.start,tail=prev?.chars.at(-1);
-  if(prev&&prev.layout==='caption'&&b.layout==='caption'&&prev.speaker===b.speaker&&tail?.ch==='\n'&&Number.isFinite(first)&&first===tail.start)prev.chars.push(...b.chars);
+  if(prev&&prev.layout==='caption'&&b.layout==='caption'&&!itemNumber(b.chars.map(c=>c.ch).join(''))&&prev.speaker===b.speaker&&tail?.ch==='\n'&&Number.isFinite(first)&&first===tail.start)prev.chars.push(...b.chars);
   else bundled.push(b);
  }
  const colored=bundled.filter(b=>b.chars.some(c=>norm(c.ch))&&outsideNumbered(b.chars.find(c=>c.end>c.start)?.start??-1,[...b.chars].reverse().find(c=>c.end>c.start)?.end??-1));
