@@ -7,7 +7,7 @@ function mode(rec){return ['numbered','worship','spirit'].includes(rec?.options?
 // Exclude the requested service cues by their heading, so changing Bible passage counts cannot shift the wrong slide out.
 function worshipOmit(record){const saved=record?.options?.worshipOmit;if(Array.isArray(saved))return [...new Set(saved.filter(k=>['prayer','music'].includes(k)))];return /주일\s*예배\s*전반/.test(record?.name||'')?['prayer','music']:[];}
 function omittedCue(slide,omit){const headings=(slide.shapes||[]).filter(sh=>sh.type==='text').map(sh=>norm(text(sh)));return omit.includes('prayer')&&headings.includes('대표기도')||omit.includes('music')&&headings.some(t=>/^(?:성가대(?:가정국)?(?:특송)?|가정국특송|특송)$/.test(t));}
-function rule(value){if(value==='spirit')return '[현재 제작 규칙]\n성령말씀: 색상과 번호 표시 없이 원고의 문장을 생성합니다. 제목은 첫 표지에만 표시합니다. 빈 줄은 새 문단·새 페이지로 구분합니다. 6줄이 넘으면 마침표·물음표·느낌표를 우선하고 쉼표·연결어미·페이지별 줄 수 균형을 고려해 자연스럽게 나눕니다. 한 줄만 덩그러니 남는 분할은 피합니다. 숫자만(1) 또는 숫자와 마침표만(1.) 있는 줄은 다음 본문과 붙이고 번호만 한 줄로 만들지 않습니다. 본문량이 충분한 전체 화면 1~2줄은 문맥에 맞춰 2~3줄로 배치하되 실제 짧은 말씀은 유지합니다. 한 줄씩 표시 체크 여부에 따라 누적 또는 완성 페이지로 만듭니다.';return value==='worship'?'[현재 제작 규칙]\n예배 전반: 원고 앞부분의 제목과 성경본문만 가져와 원본 PPT의 해당 자리를 교체합니다. 설교 본문은 자막으로 만들지 않습니다.\n교독문·광고는 별도 입력한 것만 포함하고 비워 두면 생략합니다. 기도·찬양 등 나머지 순서는 원본 PPT 내용을 유지하므로 송출 전에 확인합니다.':'[현재 제작 규칙]\n주일·수요·새벽 설교: 원고를 자동 인식합니다. 연속 번호 1→2(→3…) 구간은 번호별 전체 화면으로, 그 이전과 이후는 파랑·초록 색상 자막 규칙으로 함께 생성합니다. 둘 다 없으면 자막을 생성하지 않습니다.\n화자 안내를 우선하여 성령님·하나님·성자·선생님 말씀 레이아웃을 구분하고, 화자가 바뀌면 별도 화면으로 나눕니다. 잠언 번호는 화자 이름보다 우선합니다. 「잠언」 또는 날짜가 붙은 「새벽 잠언」 제목 아래는 한 항목만 있어도 잠언으로 만들고, 문단·색상과 관계없이 다음 번호 전까지 같은 항목으로 포함합니다.\n번호 목록은 전체 화면, 파랑은 하단 2줄, 초록은 말씀·성구 화면으로 만듭니다. 번호 항목이 연결어미로 끝나고 바로 다음 문단에서 문장이 이어지면 그 문단까지 포함합니다. 빈 문단·완결된 문장·별도 색상 자막은 경계로 유지합니다. 전체 화면 내용이 여러 장이면 문장 종료·쉼표·연결어미와 페이지별 줄 수를 함께 고려하여 균형 있게 나눕니다. 번호(1 또는 1.)만 단독 줄로 두지 않고 다음 본문의 첫 낱말과 같은 줄로 만듭니다. 전체 화면이 1~2줄뿐이면 본문량이 충분할 때 자연스럽게 2~3줄로 나누고 짧은 잠언은 그대로 둡니다. 하단 자막은 기존 2줄 기준을 유지하며, 제목·날짜·진행 안내·광고는 본문에 섞지 않습니다.';}
+function rule(value){if(value==='spirit')return '[현재 제작 규칙]\n성령말씀: 색상과 번호 표시 없이 원고의 문장을 생성합니다. 제목은 첫 표지에만 표시합니다. 빈 줄은 새 문단·새 페이지로 구분합니다. 6줄이 넘으면 마침표·물음표·느낌표를 우선하고 쉼표·연결어미·페이지별 줄 수 균형을 고려해 자연스럽게 나눕니다. 한 줄만 덩그러니 남는 분할은 피합니다. 숫자만(1) 또는 숫자와 마침표만(1.) 있는 줄은 다음 본문과 붙이고 번호만 한 줄로 만들지 않습니다. 본문량이 충분한 전체 화면 1~2줄은 문맥에 맞춰 2~3줄로 배치하되 실제 짧은 말씀은 유지합니다. 한 줄씩 표시 체크 여부에 따라 누적 또는 완성 페이지로 만듭니다.';return value==='worship'?'[현재 제작 규칙]\n예배 전반: 원고 앞부분의 제목과 성경본문만 가져와 원본 PPT의 해당 자리를 교체합니다. 설교 본문은 자막으로 만들지 않습니다.\n교독문·광고는 별도 입력한 것만 포함하고 비워 두면 생략합니다. 기도·찬양 등 나머지 순서는 원본 PPT 내용을 유지하므로 송출 전에 확인합니다.':'[현재 제작 규칙]\n주일·수요·새벽 설교: 원고를 자동 인식합니다. 연속 번호 1→2(→3…) 구간은 번호별 전체 화면으로, 그 이전과 이후는 파랑·초록 색상 자막 규칙으로 함께 생성합니다. 둘 다 없으면 자막을 생성하지 않습니다.\n화자 안내를 우선하여 성령님·하나님·성자·선생님 말씀 레이아웃을 구분하고, 화자가 바뀌면 별도 화면으로 나눕니다. 잠언 번호는 화자 이름보다 우선합니다. 「잠언」 또는 날짜가 붙은 「새벽 잠언」 제목 아래는 한 항목만 있어도 잠언으로 만들고, 문단과 관계없이 다음 번호 전까지 같은 항목으로 포함합니다. 단, 줄 전체가 파란 글씨면 번호가 있어도 하단 자막을 우선합니다.\n번호 목록은 전체 화면, 파랑은 하단 2줄, 초록은 말씀·성구 화면으로 만듭니다. 번호 항목이 연결어미로 끝나고 바로 다음 문단에서 문장이 이어지면 그 문단까지 포함합니다. 빈 문단·완결된 문장·별도 색상 자막은 경계로 유지합니다. 전체 화면 내용이 여러 장이면 문장 종료·쉼표·연결어미와 페이지별 줄 수를 함께 고려하여 균형 있게 나눕니다. 번호(1 또는 1.)만 단독 줄로 두지 않고 다음 본문의 첫 낱말과 같은 줄로 만듭니다. 전체 화면이 1~2줄뿐이면 본문량이 충분할 때 자연스럽게 2~3줄로 나누고 짧은 잠언은 그대로 둡니다. 하단 자막은 기존 2줄 기준을 유지하며, 제목·날짜·진행 안내·광고는 본문에 섞지 않습니다.';}
 function instructions(value,scope){const lines=String(value||'').split('\n').filter(l=>!/^\[현재 제작 규칙\]|^(?:주일·수요·새벽 설교:|예배 전반: 원고 앞부분|교독문·광고·기도·찬양 등|교독문·광고는 별도 입력|화자 안내를 우선하여|번호 목록은 전체 화면,|한 항목을 템플릿|선택한 각 항목·(?:문단|구간)을)/.test(l)&&!/(?:파랑: 하단 자막|초록: 말씀|검정: 설교 전문|전체 화면 말씀의 첫 두 줄|하단 자막은 .*두 줄|전체 원고.*(?:하단|자막)|누적 공개.*(?:확인|선택|연결|옵션)|번호가 붙은 항목만 자막|원고의 번호 항목을 사용)/.test(l));return rule(scope)+'\n\n'+lines.join('\n').trim();}
 function itemNumber(value){const raw=String(value||'').trimStart(),s=raw.normalize('NFKC');return /^[①-⑳㉑-㉟㊱-㊿]/.test(raw)||/^\(\s*\d{1,3}\s*\)/.test(s)||/^\d{1,3}\s*[.)、](?!\d)/.test(s);}
 const speakerName='성령(?:님)?|하나님|성자(?:님)?|예수(?:님)?|선생(?:님)?';
@@ -49,6 +49,9 @@ function numberedContinuation(current,row){
  if(/^\s*(?:[<〈\[【]|(?:20\d{2}).*(?:말씀|예배)|(?:제목|주제|본문)\s*[:：])/.test(row.text||''))return false;
  return !(row.runs||[]).some(r=>{const h=String(r.hex||'').replace('#','');if(!/^[a-f\d]{6}$/i.test(h))return false;const [red,green,blue]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return blue>90&&blue>red*1.3&&blue>green*1.15||green>65&&green>red*1.25&&green>blue*1.15;});
 }
+const shade=hex=>{const h=String(hex||'').replace('#','');if(!/^[a-f\d]{6}$/i.test(h))return '';const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return b>90&&b>r*1.3&&b>g*1.15?'caption':g>65&&g>r*1.25&&g>b*1.15?'word':r>130&&r>g*1.5&&r>b*1.5?'red':'';};
+// 줄 전체가 파란 글씨면 번호·잠언 제목보다 우선해 하단 자막으로 만든다
+const blueItem=runs=>{const types=(runs||[]).filter(r=>norm(r.text).replace(/\d/g,'')).map(r=>shade(r.hex));return types.includes('caption')&&types.every(t=>t==='caption'||t==='red');};
 function numbered(project){
  const rows=project.richLines?.length===project.lines.length?project.richLines:project.lines.map(text=>({text})),out=[];let offset=0,current=null,excluded=false,lastSource,explicitProverb=false;
  for(const row of rows){if(row.source!==lastSource){excluded=false;current=null;explicitProverb=false;lastSource=row.source;}const value=row.text||'',start=offset;offset+=norm(value).length;
@@ -57,6 +60,7 @@ function numbered(project){
   if(/^(?:20\d{2}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*(?:[월화수목금토일]요일\s*)?)?(?:새벽\s*)?잠언\s*(?:말씀|항목)?$/.test(heading)){excluded=false;current=null;explicitProverb=true;continue;}
   if(/^\s*[<〈\[【][^>〉\]】]+[>〉\]】]\s*$/.test(value)){explicitProverb=false;current=null;}
   const number=itemNumber(value);
+  if(!number&&current&&!blueItem(current.runs)&&blueItem(row.runs)){current=null;continue;}
   if(number&&!excluded){current={layout:'proverb',runs:row.runs,chars:[],paragraph:row.paragraph,source:row.source,explicitProverb};out.push(current);}
   else if(!current||!explicitProverb&&(row.paragraph==null||row.paragraph!==current.paragraph&&!numberedContinuation(current,row))||row.source!==current.source||/^\s*(?:할렐루야|아멘[.!！]?\s*$|마무리|마지막으로|오늘은 여기|이상으로|기도[\s:：]|찬양[\s:：])/.test(value)){current=null;continue;}
   if(!current)continue;
@@ -92,10 +96,7 @@ function automatic(project){
  const inputRows=project.richLines?.length===project.lines.length?project.richLines:project.lines.map(text=>({text}));
  const sources=[];for(const row of inputRows){let part=sources.at(-1);if(!part||part.source!==row.source){part={source:row.source,rows:[]};sources.push(part);}part.rows.push(row);}
  if(sources.length>1){let offset=0;const blocks=[],kinds=new Set();for(const part of sources){const result=automatic({lines:part.rows.map(r=>r.text),richLines:part.rows});kinds.add(result.kind);for(const b of result.blocks)blocks.push({...b,chars:b.chars.map(c=>({...c,start:c.start+offset,end:c.end+offset}))});offset+=part.rows.reduce((n,r)=>n+norm(r.text).length,0);}const kind=kinds.size===1?[...kinds][0]:'mixed';return {kind,label:kind==='numbered'?'번호 항목':kind==='highlighted'?'색상 표시 구간':kind==='unmarked'?'자막 표시 없음':'각 원고의 자막 구간',blocks};}
- const shade=hex=>{const h=String(hex||'').replace('#','');if(!/^[a-f\d]{6}$/i.test(h))return '';const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));return b>90&&b>r*1.3&&b>g*1.15?'caption':g>65&&g>r*1.25&&g>b*1.15?'word':r>130&&r>g*1.5&&r>b*1.5?'red':'';};
- // 새벽 잠언은 「1.」로 시작하므로 색과 관계없이 전체 화면이다. 「1)」처럼 다른 번호가 붙은 파란 글씨는 하단 자막이다
- const blueItem=runs=>{const types=(runs||[]).filter(r=>norm(r.text).replace(/\d/g,'')).map(r=>shade(r.hex));return types.includes('caption')&&types.every(t=>t==='caption'||t==='red');};
- const numberedBlocks=sequentialProverbs(numbered(project)).filter(b=>b.explicitProverb||/^\s*\d{1,3}\s*\./.test(b.chars.map(c=>c.ch).join('').normalize('NFKC'))||!blueItem(b.runs));
+ const numberedBlocks=sequentialProverbs(numbered(project)).filter(b=>!blueItem(b.runs));
  const numberedRanges=[];
  if(numberedBlocks.length){
   let group=null;
@@ -106,7 +107,9 @@ function automatic(project){
    if(group&&listSequenceNumber(block.chars.map(ch=>ch.ch).join(''))===group.last+1){group.end=end;group.last++;}else{group={start,end,last:listSequenceNumber(block.chars.map(ch=>ch.ch).join(''))};numberedRanges.push(group);}
   }
  }
- const outsideNumbered=(start,end)=>!numberedRanges.some(range=>start<range.end&&end>range.start);
+ // 파란 자막은 잠언 항목 글 자체와 겹칠 때만 빼고, 항목 사이에 있으면 살린다
+ const itemRanges=numberedBlocks.map(b=>{const cs=b.chars.filter(c=>c.end>c.start);return {start:cs[0].start,end:cs.at(-1).end};});
+ const outsideNumbered=(start,end,layout)=>!(layout==='caption'?itemRanges:numberedRanges).some(range=>start<range.end&&end>range.start);
  const rows=project.richLines?.length===project.lines.length?project.richLines:project.lines.map(text=>({text})),eligible=[];let offset=0,excluded=false,lastSource;
  let bodyStart=0;try{const h=header(project);bodyStart=Math.max(...h.passages.map(p=>p.end));}catch{}
  for(const row of rows){if(row.source!==lastSource){excluded=false;lastSource=row.source;}const value=row.text||'',start=offset;offset+=norm(value).length;
@@ -131,7 +134,7 @@ function automatic(project){
   if(prev&&prev.layout==='caption'&&b.layout==='caption'&&!itemNumber(b.chars.map(c=>c.ch).join(''))&&prev.speaker===b.speaker&&tail?.ch==='\n'&&Number.isFinite(first)&&first===tail.start)prev.chars.push(...b.chars);
   else bundled.push(b);
  }
- const colored=bundled.filter(b=>b.chars.some(c=>norm(c.ch))&&outsideNumbered(b.chars.find(c=>c.end>c.start)?.start??-1,[...b.chars].reverse().find(c=>c.end>c.start)?.end??-1));
+ const colored=bundled.filter(b=>b.chars.some(c=>norm(c.ch))&&outsideNumbered(b.chars.find(c=>c.end>c.start)?.start??-1,[...b.chars].reverse().find(c=>c.end>c.start)?.end??-1,b.layout));
  const merged=[...colored,...numberedBlocks].sort((a,b)=>(a.chars.find(c=>c.end>c.start)?.start??0)-(b.chars.find(c=>c.end>c.start)?.start??0));
  return {kind:numberedBlocks.length?'mixed':'highlighted',label:numberedBlocks.length?'색상 자막 및 순차 번호 잠언':'색상 표시 구간',blocks:merged};
 }
