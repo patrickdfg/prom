@@ -1,0 +1,74 @@
+<!-- PROM 관리자 전용 누적·날짜별 방문자 통계 화면입니다. -->
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROM 방문 통계</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#e9eef8}
+main{max-width:900px;margin:0 auto;padding:24px 18px 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+header a{color:#a9c6ff;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:clamp(23px,5vw,32px);margin:0 0 6px}
+.sub{color:#aab6c9;font-size:14px;margin:0 0 20px;line-height:1.65}
+#status{font-size:14px;min-height:23px;color:#9cdef0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:#1b2a42;border:1px solid #31415a;border-radius:14px;padding:20px 16px}
+.card span{display:block;color:#b2c3dc;font-size:13px}
+.card strong{display:block;font-size:clamp(24px,5vw,36px);margin-top:8px;font-variant-numeric:tabular-nums}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:32px}
+h2{font-size:18px;margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;cursor:pointer;background:#243651;border:1px solid #516684;color:#f2f5fa;border-radius:8px;padding:9px 13px}
+button[aria-pressed="true"]{background:#3878d6;border-color:#6da5ff}
+button:focus-visible,a:focus-visible{outline:3px solid #8cbbff;outline-offset:3px}
+.table-wrap{overflow:auto;margin-top:14px;border:1px solid #31415a;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:12px 18px;border-bottom:1px solid #29384c;text-align:left}
+th{color:#bfd0eb;background:#1b2a42}
+td:last-child,th:last-child{text-align:right}
+tr:last-child td{border:0}
+tbody tr:nth-child(even){background:#172235}
+#empty{padding:24px;text-align:center;color:#bcc8d8}
+.small{font-size:12px;color:#9dabbe;margin-top:15px;line-height:1.7}
+[hidden]{display:none!important}
+@media(max-width:600px){.cards{grid-template-columns:1fr 1fr}.card:first-child{grid-column:span 2}.card{padding:15px}.section-head{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+<header><div><b>PROM</b> <span style="color:#9bb0cf">/ 관리자</span></div><a href="../">← 프롬프터로 돌아가기</a></header>
+<h1>방문 통계</h1>
+<p class="sub">누적 방문자와 날짜별 방문자를 확인합니다. 기록은 서버에 누적 저장되며 브라우저를 닫아도 사라지지 않습니다.</p>
+<p id="status" role="status">구글 관리자 로그인 상태를 확인하는 중입니다.</p>
+<div id="report" hidden>
+<section class="cards" aria-label="방문자 요약">
+<div class="card"><span>누적 순방문자</span><strong id="total">—</strong></div>
+<div class="card"><span>지난 7일 순방문자</span><strong id="seven">—</strong></div>
+<div class="card"><span>지난 30일 순방문자</span><strong id="thirty">—</strong></div>
+</section>
+<div class="section-head">
+<h2>날짜별 방문자</h2>
+<div class="controls" role="group" aria-label="조회 기간">
+<button data-days="7" aria-pressed="true">7일</button>
+<button data-days="30" aria-pressed="false">30일</button>
+<button data-days="all" aria-pressed="false">전체</button>
+<button id="csv" title="전체 날짜의 방문자 수를 CSV 파일로 보관합니다.">CSV 저장</button>
+</div>
+</div>
+<div class="table-wrap">
+<table><thead><tr><th scope="col">날짜</th><th scope="col">방문자 수</th></tr></thead><tbody id="days"></tbody></table>
+<p id="empty" hidden>아직 방문 기록이 없습니다.</p>
+</div>
+<p class="small">방문자 수는 같은 브라우저를 중복 계산하지 않는 추정치입니다. 다른 기기나 브라우저는 별도로 집계됩니다. 서버 수집을 시작한 날부터 누적됩니다.</p>
+</div>
+</main>
+<script src="../ppt/drive-config.js"></script>
+<script src="../google-session.js"></script>
+<script src="stats.js?v=20270102-1"></script>
+</body>
+</html>
