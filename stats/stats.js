@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const fmt = n => new Intl.NumberFormat('ko-KR').format(n);
   const kstDay = offset => new Date(Date.now() + (9 + offset * 24) * 3600000).toISOString().slice(0, 10);
-  let data = null, period = '7', lastToken = '', requestId = 0;
+  let data = null, period = '7', lastToken = null, requestId = 0;
   const show = (text, error = false) => { $('status').textContent = text; $('status').style.color = error ? '#ffb7b7' : '#9cdef0'; };
   const fullRows = () => {
     if (!data?.daily?.length) return [];
